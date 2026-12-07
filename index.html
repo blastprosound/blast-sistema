@@ -1071,6 +1071,7 @@ textarea.ai-box{width:100%;resize:vertical;font-family:inherit;display:block;fon
         <div style="display:flex;gap:7px;align-items:center">
           <input id="staff-buscar" type="text" placeholder="Filtrar equipo..." style="width:180px;padding:5px 9px;font-size:12px" oninput="filtrarStaffInv()">
           <button class="btn btn-ghost btn-sm" style="padding:4px 10px;font-size:11px" onclick="imprimirListaStaff()"><i class="ti ti-printer"></i>Exportar PDF</button>
+          <button class="btn btn-ghost btn-sm" style="padding:4px 10px;font-size:11px;color:var(--green)" onclick="copiarListaStaff()"><i class="ti ti-brand-whatsapp"></i>Copiar para WhatsApp</button>
         </div>
       </div>
       <div style="font-size:11px;color:var(--w4);margin-bottom:10px">Lista completa de lo que va al evento.</div>
@@ -1160,6 +1161,8 @@ textarea.ai-box{width:100%;resize:vertical;font-family:inherit;display:block;fon
           <input id="log-buscar-prod" type="text" placeholder="Buscar equipo para añadir..." style="width:230px;padding:5px 9px;font-size:12px" oninput="buscarProductoLog()" autocomplete="off">
           <button class="btn btn-ghost btn-sm" style="padding:4px 9px;font-size:11px" onclick="abrirSelectorMontaje()"><i class="ti ti-checkbox"></i>Lista de montaje</button>
           <button class="btn btn-ghost btn-sm" style="padding:4px 9px;font-size:11px" onclick="imprimirListaCarga()"><i class="ti ti-printer"></i>Imprimir</button>
+          <button class="btn btn-ghost btn-sm" style="padding:4px 9px;font-size:11px;color:var(--green)" onclick="copiarListaCarga()"><i class="ti ti-brand-whatsapp"></i>Copiar para WhatsApp</button>
+          <button class="btn btn-ghost btn-sm" style="padding:4px 9px;font-size:11px" onclick="abrirOrdenEquipos()"><i class="ti ti-arrows-sort"></i>Orden de equipos</button>
           <div id="log-sug" style="display:none;position:absolute;z-index:50"></div>
         </div>
       </div>
@@ -1286,11 +1289,11 @@ textarea.ai-box{width:100%;resize:vertical;font-family:inherit;display:block;fon
     </div>
   </div>
   <div class="card" id="est-pers8">
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><div class="ctitle" style="margin:0;flex:1">Resumen por persona · honorarios, viáticos y comisiones</div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><div class="ctitle" style="margin:0;flex:1">Resumen por persona · honorarios, comisiones y utilidades (sin viáticos)</div>
       <select id="ep8-per" onchange="renderHonPersona()" style="width:auto;min-width:170px"></select>
       <select id="ep8-anio" onchange="renderHonPersona()" style="width:auto"></select></div>
     <div id="ep8-kpi" class="fl8-grid"></div>
-    <div class="twrap"><table><thead><tr><th id="ep8-h0">Mes</th><th>Eventos</th><th>Honorarios</th><th>Viáticos</th><th>Comisión</th><th>Total</th><th>Pendiente</th></tr></thead><tbody id="ep8-tb"></tbody></table></div>
+    <div class="twrap"><table><thead><tr><th id="ep8-h0">Mes</th><th>Eventos</th><th>Honorarios</th><th>Comisión</th><th>Utilidades</th><th>Total</th><th>Pendiente</th></tr></thead><tbody id="ep8-tb"></tbody></table></div>
   </div>
 </div>
 
@@ -3961,13 +3964,13 @@ function generarPDFCarga(cfg) {
       '<div style="break-inside:avoid;margin-bottom:9px">'
     + '<div style="background:#141414;color:#fff;font-size:8.5px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;padding:4px 9px;border-radius:3px 3px 0 0">' + cat + '</div>'
     + '<table style="width:100%;border-collapse:collapse;border:1px solid #e3e3e3;border-top:none">'
-    + items.map((it,ix) =>
+    + ordenarEquipos9(items).map((it,ix) =>
         '<tr style="background:' + (ix%2 ? '#fafafa' : '#fff') + '">'
       + '<td style="width:24px;padding:4px 5px;border-bottom:1px solid #eee;text-align:center">'
       +   '<div style="width:12px;height:12px;border:1.3px solid #444;border-radius:2px;margin:0 auto"></div></td>'
-      + '<td style="padding:4px 7px;border-bottom:1px solid #eee;font-size:10px;color:#111">' + it.concepto
-      +   (it.notas ? '<div style="font-size:8px;color:#888">' + it.notas + '</div>' : '') + '</td>'
-      + '<td style="width:30px;padding:4px 5px;border-bottom:1px solid #eee;text-align:center;font-size:10.5px;font-weight:700;color:#43bded">' + it.cantidad + '</td>'
+      + '<td style="width:34px;padding:4px 5px;border-bottom:1px solid #eee;text-align:right;font-size:11px;font-weight:700;color:#000">' + it.cantidad + '</td>'
+      + '<td style="padding:4px 7px;border-bottom:1px solid #eee;font-size:10.5px;color:#000">' + it.concepto
+      +   (it.notas ? '<div style="font-size:8.5px;color:#555">' + it.notas + '</div>' : '') + '</td>'
       + '</tr>').join('')
     + '</table></div>'
   ).join('');
@@ -9115,7 +9118,7 @@ async function guardarCobro8(id) {
 const MESES8 = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 function renderHonPersona() {
   const sp = $('ep8-per'), sa = $('ep8-anio'); if (!sp || !sa) return;
-  const rel = TX.filter(t => _num8(t.egreso) > 0 && t.concepto && /honorar|vi[aá]tic|comisi/i.test(t.subcategoria || ''));
+  const rel = TX.filter(t => _num8(t.egreso) > 0 && t.concepto && /honorar|comisi|dividend|utilidad/i.test((t.subcategoria || '') + ' ' + (t.categoria || '')));
   const key = s => _normNombre(s);
   const per = {}; rel.forEach(t => { const k = key(t.concepto); (per[k] = per[k] || {n: t.concepto, tot: 0}).tot += _num8(t.egreso); });
   const ps = Object.entries(per).sort((a, b) => b[1].tot - a[1].tot);
@@ -9131,27 +9134,30 @@ function renderHonPersona() {
   const bk = {}; const evsAll = new Set();
   mine.forEach(t => {
     const f = t.fecha_evento || ''; const k = A ? f.slice(5, 7) : f.slice(0, 4); if (!k) return;
-    const b = bk[k] = bk[k] || {evs: new Set(), hon: 0, via: 0, com: 0, pend: 0};
+    const b = bk[k] = bk[k] || {evs: new Set(), hon: 0, via: 0, com: 0, uti: 0, pend: 0};
     const m = _num8(t.egreso), s = (t.subcategoria || '').toLowerCase();
-    if (s.includes('honorar')) b.hon += m; else if (/vi[aá]tic/.test(s)) b.via += m; else b.com += m;
+    const sc = s + ' ' + (t.categoria || '').toLowerCase();
+    const esUti = /dividend|utilidad/.test(sc);
+    if (esUti) b.uti += m; else if (s.includes('honorar')) b.hon += m; else b.com += m;
     if (t.estado === 'Por pagar') b.pend += m;
-    const ev = t.codigo_evento || ('d' + f); b.evs.add(ev); evsAll.add(ev);
+    if (!esUti) { const ev = t.codigo_evento || ('d' + f); b.evs.add(ev); evsAll.add(ev); }
   });
   const keys = A ? Object.keys(bk).sort() : Object.keys(bk).sort().reverse();
-  const tot = {hon: 0, via: 0, com: 0, pend: 0};
-  const rows = keys.map(k => { const b = bk[k]; const T = b.hon + b.via + b.com; ['hon', 'via', 'com', 'pend'].forEach(x => tot[x] += b[x]);
-    return '<tr><td>' + (A ? MESES8[+k - 1] : k) + '</td><td>' + b.evs.size + '</td><td>' + fmt(b.hon) + '</td><td>' + fmt(b.via) + '</td><td>' + fmt(b.com) + '</td><td style="color:var(--blue);font-weight:600">' + fmt(T) + '</td><td style="color:' + (b.pend ? 'var(--orange)' : 'var(--w4)') + '">' + (b.pend ? fmt(b.pend) : '—') + '</td></tr>'; });
-  const TT = tot.hon + tot.via + tot.com;
+  const tot = {hon: 0, via: 0, com: 0, uti: 0, pend: 0};
+  const rows = keys.map(k => { const b = bk[k]; const T = b.hon + b.com + b.uti; ['hon', 'com', 'uti', 'pend'].forEach(x => tot[x] += b[x]);
+    return '<tr><td>' + (A ? MESES8[+k - 1] : k) + '</td><td>' + b.evs.size + '</td><td>' + fmt(b.hon) + '</td><td>' + fmt(b.com) + '</td><td>' + fmt(b.uti) + '</td><td style="color:var(--blue);font-weight:600">' + fmt(T) + '</td><td style="color:' + (b.pend ? 'var(--orange)' : 'var(--w4)') + '">' + (b.pend ? fmt(b.pend) : '—') + '</td></tr>'; });
+  const TT = tot.hon + tot.com + tot.uti;
   $('ep8-h0').textContent = A ? 'Mes' : 'Año';
-  $('ep8-tb').innerHTML = rows.join('') + '<tr style="font-weight:700;background:rgba(67,189,237,.06)"><td>Total</td><td>' + evsAll.size + '</td><td>' + fmt(tot.hon) + '</td><td>' + fmt(tot.via) + '</td><td>' + fmt(tot.com) + '</td><td style="color:var(--blue)">' + fmt(TT) + '</td><td style="color:var(--orange)">' + (tot.pend ? fmt(tot.pend) : '—') + '</td></tr>';
-  let mejor = null; keys.forEach(k => { const b = bk[k]; const T = b.hon + b.via + b.com; if (!mejor || T > mejor.T) mejor = {k, T}; });
+  $('ep8-tb').innerHTML = rows.join('') + '<tr style="font-weight:700;background:rgba(67,189,237,.06)"><td>Total</td><td>' + evsAll.size + '</td><td>' + fmt(tot.hon) + '</td><td>' + fmt(tot.com) + '</td><td>' + fmt(tot.uti) + '</td><td style="color:var(--blue)">' + fmt(TT) + '</td><td style="color:var(--orange)">' + (tot.pend ? fmt(tot.pend) : '—') + '</td></tr>';
+  let mejor = null; keys.forEach(k => { const b = bk[k]; const T = b.hon + b.com + b.uti; if (!mejor || T > mejor.T) mejor = {k, T}; });
   const rank = {}; rel.filter(enA).forEach(t => { const k = key(t.concepto); rank[k] = (rank[k] || 0) + _num8(t.egreso); });
   const pos = Object.entries(rank).sort((a, b) => b[1] - a[1]).findIndex(x => x[0] === P) + 1;
   const ult = mine.slice().sort((a, b) => (b.fecha_evento || '').localeCompare(a.fecha_evento || ''))[0];
   const periodos = A ? keys.length : keys.length;
   const tile = (l, v, s, c) => '<div class="fl8-t"><div class="l">' + l + '</div><div class="v"' + (c ? ' style="color:' + c + '"' : '') + '>' + v + '</div><div class="s">' + s + '</div></div>';
   $('ep8-kpi').innerHTML = tile('Ganado', fmt(TT), A ? 'en ' + A : 'en total', 'var(--blue)')
-    + tile('Eventos trabajados', evsAll.size, 'Promedio ' + fmt(TT / Math.max(1, evsAll.size)) + ' por evento')
+    + tile('Eventos trabajados', evsAll.size, 'Promedio ' + fmt((TT - tot.uti) / Math.max(1, evsAll.size)) + ' por evento (sin utilidades)')
+    + tile('Utilidades', fmt(tot.uti), 'reparto de ganancias', 'var(--green)')
     + tile(A ? 'Promedio por mes' : 'Promedio por año', fmt(TT / Math.max(1, periodos)), periodos + (A ? (periodos === 1 ? " mes" : " meses") : (periodos === 1 ? " año" : " años")) + " con trabajo")
     + tile(A ? 'Mejor mes' : 'Mejor año', mejor ? (A ? MESES8[+mejor.k - 1] : mejor.k) : '—', mejor ? fmt(mejor.T) : '')
     + tile('Pendiente por pagarle', tot.pend ? fmt(tot.pend) : '$0', tot.pend ? 'en Cuentas pendientes' : 'al día', tot.pend ? 'var(--orange)' : 'var(--green)')
@@ -9230,6 +9236,99 @@ async function cargarLog8() {
     + '</tbody></table></div>';
 }
 renderBalance = (o => function () { const r = o.apply(this, arguments); try { renderFlujo(); } catch (e) { console.error(e); } return r; })(renderBalance);
+
+
+/* ===================== v9: orden de equipos + WhatsApp ===================== */
+// Orden de los equipos dentro de cada categoría (columna productos.orden_carga, la comparten todos)
+function pesoEquipo9(concepto) {
+  const n = String(concepto || '').trim().toLowerCase();
+  const p = (PRODUCTOS || []).find(x => String(x.concepto || '').trim().toLowerCase() === n);
+  return p && p.orden_carga != null ? +p.orden_carga : 100000;
+}
+function ordenarEquipos9(items) {
+  return items.map((it, i) => ({it, i})).sort((a, b) => (pesoEquipo9(a.it.concepto) - pesoEquipo9(b.it.concepto)) || (a.i - b.i)).map(x => x.it);
+}
+function cfgCargaLog9() {
+  if (!_logEventoActual) { alert('Selecciona un evento primero.'); return null; }
+  const filasDom = Array.from(document.querySelectorAll('.log-inv-fila'));
+  if (!filasDom.length) { alert('No hay equipos en la lista.'); return null; }
+  const ev = EVS.find(e => e.codigo === _logEventoActual) || {};
+  return {codigo: _logEventoActual, cliente: ev.cliente || '', fecha: ev.fecha ? fDate(ev.fecha) : '', hora: $('log-hora') ? $('log-hora').value.trim() : '',
+    notas: $('log-notas-ev') ? $('log-notas-ev').value.trim() : '',
+    filas: filasDom.map(tr => ({concepto: tr.querySelector('.li-concepto').textContent, cantidad: tr.querySelector('.li-cant').value || 1, notas: tr.querySelector('.li-notas').value || '', categoria: tr.querySelector('.li-cat').textContent || 'Otros'}))};
+}
+function cfgCargaStaff9() {
+  if (!_staffInvCache.length) { alert('No hay equipos en la lista.'); return null; }
+  const e = _staffEventos.find(x => x.codigo === _staffEventoActual) || {};
+  return {codigo: _staffEventoActual, cliente: e.cliente || '', fecha: e.fecha ? fDate(e.fecha) : '', hora: e.hora || '', notas: e.notas || '',
+    filas: _staffInvCache.map(r => ({concepto: r.concepto, cantidad: r.cantidad || 1, notas: r.notas || '', categoria: r.categoria || 'Otros'}))};
+}
+function textoWhatsCarga9(cfg) {
+  const grupos = {};
+  cfg.filas.forEach(it => { const c = (it.categoria && it.categoria !== '—') ? it.categoria : 'Otros'; (grupos[c] = grupos[c] || []).push(it); });
+  let t = '*LISTA DE CARGA · ' + (cfg.cliente || cfg.codigo) + '*\n' + cfg.codigo + (cfg.fecha ? ' · ' + cfg.fecha : '') + (cfg.hora ? ' · Montaje ' + cfg.hora : '') + '\n';
+  if (cfg.notas) t += '_Nota: ' + cfg.notas + '_\n';
+  ordenarGrupos(Object.entries(grupos)).forEach(([cat, items]) => {
+    t += '\n*' + String(cat).toUpperCase() + '*\n';
+    ordenarEquipos9(items).forEach(it => { t += '▫️ ' + it.cantidad + ' × ' + it.concepto + (it.notas ? ' (' + it.notas + ')' : '') + '\n'; });
+  });
+  return t + '\nTotal: ' + cfg.filas.length + ' equipos';
+}
+async function copiarTexto9(t) {
+  try { await navigator.clipboard.writeText(t); }
+  catch (e) { const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); } catch (er) {} a.remove(); }
+  toast8('Lista copiada. Pégala en WhatsApp.');
+}
+function copiarListaCarga() { const c = cfgCargaLog9(); if (c) copiarTexto9(textoWhatsCarga9(c)); }
+function copiarListaStaff() { const c = cfgCargaStaff9(); if (c) copiarTexto9(textoWhatsCarga9(c)); }
+
+// Ventana para ordenar los equipos
+let _ord9 = {};
+function abrirOrdenEquipos() {
+  if (!PRODUCTOS.length) { alert('Todavía no cargan los productos. Prueba en unos segundos.'); return; }
+  const lista = productosMontaje().length ? productosMontaje() : PRODUCTOS;
+  const g = {}; lista.forEach(p => (g[p.categoria || 'Sin categoría'] = g[p.categoria || 'Sin categoría'] || []).push(p));
+  _ord9 = {};
+  ordenarGrupos(Object.entries(g)).forEach(([c, ps]) => { _ord9[c] = ps.slice().sort((a, b) => ((a.orden_carga ?? 100000) - (b.orden_carga ?? 100000)) || String(a.concepto).localeCompare(String(b.concepto), 'es')); });
+  let m = $('modal-ord9');
+  if (!m) {
+    m = document.createElement('div'); m.className = 'modal-bg'; m.id = 'modal-ord9';
+    m.innerHTML = '<div class="modal" style="width:520px"><div class="modal-title">Orden de los equipos</div>'
+      + '<div style="font-size:12px;color:var(--w4);margin-bottom:10px">Así salen en el PDF y en WhatsApp (por ejemplo, las cornetas primero). Vale para todos los eventos.</div>'
+      + '<div id="ord9-cat" style="margin-bottom:10px"></div><div id="ord9-lista"></div>'
+      + '<div class="btn-row" style="justify-content:flex-end;margin-top:14px"><button class="btn btn-ghost btn-sm" onclick="$(\'modal-ord9\').classList.remove(\'show\')">Cancelar</button>'
+      + '<button class="btn btn-blue btn-sm" id="ord9-ok" onclick="guardarOrdenEquipos()">Guardar orden</button></div></div>';
+    document.body.appendChild(m);
+  }
+  const cats = Object.keys(_ord9);
+  $('ord9-cat').innerHTML = '<select id="ord9-sel" onchange="pintarOrden9()">' + cats.map(c => '<option>' + esc(c) + '</option>').join('') + '</select>';
+  pintarOrden9();
+  m.classList.add('show');
+}
+function pintarOrden9() {
+  const c = $('ord9-sel').value, ps = _ord9[c] || [];
+  $('ord9-lista').innerHTML = ps.map((p, i) => '<div style="display:flex;align-items:center;gap:6px;padding:6px 9px;background:var(--black3);border-radius:6px;margin-bottom:4px">'
+    + '<span style="width:22px;color:var(--w4);font-size:11px">' + (i + 1) + '</span><span style="flex:1;font-size:12px;color:var(--w2)">' + esc(p.concepto) + '</span>'
+    + '<button class="btn btn-ghost btn-sm" style="padding:2px 7px" onclick="moverOrden9(' + i + ',-1)"' + (i ? '' : ' disabled') + '><i class="ti ti-chevron-up"></i></button>'
+    + '<button class="btn btn-ghost btn-sm" style="padding:2px 7px" onclick="moverOrden9(' + i + ',1)"' + (i < ps.length - 1 ? '' : ' disabled') + '><i class="ti ti-chevron-down"></i></button>'
+    + '<button class="btn btn-ghost btn-sm" style="padding:2px 7px;font-size:10px" onclick="moverOrden9(' + i + ',-999)" title="Poner de primero">1º</button></div>').join('');
+}
+function moverOrden9(i, d) {
+  const ps = _ord9[$('ord9-sel').value]; const j = d === -999 ? 0 : i + d; if (j < 0 || j >= ps.length) return;
+  const [x] = ps.splice(i, 1); ps.splice(j, 0, x); pintarOrden9();
+}
+async function guardarOrdenEquipos() {
+  const btn = $('ord9-ok'); btn.disabled = true;
+  for (const ps of Object.values(_ord9)) {
+    for (let k = 0; k < ps.length; k++) {
+      if (ps[k].orden_carga === k) continue;
+      const {error} = await supa.from('productos').update({orden_carga: k}).eq('id', ps[k].id);
+      if (error) { btn.disabled = false; alert('No se pudo guardar. Falta correr el SQL (columna orden_carga).\n' + error.message); return; }
+      ps[k].orden_carga = k;
+    }
+  }
+  btn.disabled = false; $('modal-ord9').classList.remove('show'); toast8('Orden guardado');
+}
 
 </script>
 </body>
