@@ -177,7 +177,7 @@ input[type=checkbox]{width:auto;accent-color:var(--blue)}
 .hsel select{flex:1;min-width:0;padding-left:6px;padding-right:4px}
 textarea.ai-box{width:100%;resize:vertical;font-family:inherit;display:block;font-style:normal}
 .pj-board{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px;margin-bottom:6px;align-items:flex-start}
-.pj-col{flex:1 0 185px;background:var(--black2);border:1px solid var(--border);border-radius:var(--r2);padding:10px 9px 6px;min-height:80px}
+.pj-col{flex:1 1 0;min-width:170px;background:var(--black2);border:1px solid var(--border);border-radius:var(--r2);padding:10px 9px 6px;min-height:80px}
 .pj-col-h{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--w3);padding:0 3px 9px;cursor:pointer;user-select:none}
 .pj-col-h i.dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
 .pj-col-h .n{margin-left:auto;color:var(--w4);font-weight:400}
@@ -632,7 +632,7 @@ textarea.ai-box{width:100%;resize:vertical;font-family:inherit;display:block;fon
   <div class="card np" style="margin-bottom:14px">
     <div style="padding:12px 17px 10px"><div class="ctitle">Por cobrar</div></div>
     <div class="twrap"><table>
-      <thead><tr><th>F.Evento</th><th>Categoría</th><th>Sub-Cat</th><th>Concepto</th><th>Código</th><th>Responsable</th><th>Monto</th></tr></thead>
+      <thead><tr><th>F.Evento</th><th>Categoría</th><th>Sub-Cat</th><th>Concepto</th><th>Código</th><th>Responsable</th><th>Monto</th><th></th></tr></thead>
       <tbody id="p-cobrar-tbody"></tbody>
     </table></div>
   </div>
@@ -686,6 +686,7 @@ textarea.ai-box{width:100%;resize:vertical;font-family:inherit;display:block;fon
     <div class="card"><div class="ctitle">Eduardo Behrens · detalle</div><div id="bal-eb-rows"></div></div>
     <div class="card"><div class="ctitle">Francisco Massari · detalle</div><div id="bal-fm-rows"></div></div>
   </div>
+  <div class="card" id="flujo8" style="margin-top:13px"></div>
 </div>
 
 <!-- COTIZACIONES -->
@@ -926,6 +927,7 @@ textarea.ai-box{width:100%;resize:vertical;font-family:inherit;display:block;fon
   <div style="margin:4px 0 14px;font-size:11px;color:var(--w4)">
     <a href="#" data-pj-cerrados="1" style="color:var(--w4)" id="pj-ver-cerrados">Ver finalizados y negados</a>
   </div>
+  <div class="card" id="seg-neg-card"><div class="ctitle">Lo que no se dio · últimos 12 meses</div><div id="seg-neg"></div></div>
   <div class="card" id="seg-tareas-card">
     <div class="ctitle">Tareas pendientes</div>
     <div id="seg-tareas"></div>
@@ -1283,6 +1285,13 @@ textarea.ai-box{width:100%;resize:vertical;font-family:inherit;display:block;fon
       <tbody id="est-honor-tbody"></tbody></table></div>
     </div>
   </div>
+  <div class="card" id="est-pers8">
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><div class="ctitle" style="margin:0;flex:1">Resumen por persona · honorarios, viáticos y comisiones</div>
+      <select id="ep8-per" onchange="renderHonPersona()" style="width:auto;min-width:170px"></select>
+      <select id="ep8-anio" onchange="renderHonPersona()" style="width:auto"></select></div>
+    <div id="ep8-kpi" class="fl8-grid"></div>
+    <div class="twrap"><table><thead><tr><th id="ep8-h0">Mes</th><th>Eventos</th><th>Honorarios</th><th>Viáticos</th><th>Comisión</th><th>Total</th><th>Pendiente</th></tr></thead><tbody id="ep8-tb"></tbody></table></div>
+  </div>
 </div>
 
 
@@ -1382,7 +1391,7 @@ textarea.ai-box{width:100%;resize:vertical;font-family:inherit;display:block;fon
       <div class="fgrp"><label class="flabel">Categoría</label><select id="tx-cat"><option>Evento</option><option>Equipos</option><option>Dividendos</option><option>Cambio divisas</option><option>Reserva</option><option>Préstamo</option></select></div>
       <div class="fgrp"><label class="flabel">Sub-categoría</label><input type="text" id="tx-sub" placeholder="ej: Honorarios, DJ..."></div>
       <div class="fgrp"><label class="flabel">Estado</label><select id="tx-estado"><option>Cobrado</option><option>Pagado</option><option>Por cobrar</option><option>Por pagar</option><option>Exonerado</option></select></div>
-      <div class="fgrp"><label class="flabel">Código evento</label><input type="text" id="tx-codigo" placeholder="ej: 15072026-SM"></div>
+      <div class="fgrp"><label class="flabel">Código evento</label><input type="text" id="tx-codigo" placeholder="ej: 150726-SM"></div>
       <div class="fgrp"><label class="flabel">Concepto / Persona</label><input type="text" id="tx-concepto" placeholder="Nombre o descripción"></div>
       <div class="fgrp"><label class="flabel">Método de pago</label><select id="tx-metodo"><option>Efectivo $</option><option>Zelle</option><option>Bs</option><option>Euro</option></select></div>
       <div class="fgrp"><label class="flabel">Responsable dinero</label><select id="tx-resp"><option>Gustavo Briceño</option><option>Eduardo Behrens</option><option>Francisco Massari</option></select></div>
@@ -1771,7 +1780,7 @@ textarea.ai-box{width:100%;resize:vertical;font-family:inherit;display:block;fon
     <!-- Text input -->
     <div class="fgrp" style="margin-bottom:11px">
       <label class="flabel">Descripción del registro</label>
-      <textarea id="ia-texto" rows="4" placeholder='Ej: "Evento Circle Tha Jungle el 11 julio, cobré $3,970 por Zelle, referente Gustavo, código 11072026-CTJ" o "Pagué $180 en honorarios a Luis García por el evento del 5 de junio"'></textarea>
+      <textarea id="ia-texto" rows="4" placeholder='Ej: "Evento Circle Tha Jungle el 11 julio, cobré $3,970 por Zelle, referente Gustavo, código 110726-CTJ" o "Pagué $180 en honorarios a Luis García por el evento del 5 de junio"'></textarea>
     </div>
 
     <!-- Image upload -->
@@ -2211,6 +2220,12 @@ function ordenSubcat(t) {
 }
 
 // ─── RENDER REGISTRO ───
+// Orden de filas dentro de un evento: el que tú definas (columna orden); si no, por tipo y luego por cuándo se creó
+function cmpFilaTx(a, b) {
+  const o = t => (t.orden != null ? +t.orden : 1000 + ordenSubcat(t));
+  const c = t => String(t.created_at || '') + '|' + String(t.id || '').padStart(12, '0');
+  return (o(a) - o(b)) || c(a).localeCompare(c(b));
+}
 function renderRegistro(data) {
   const sub = $('reg-sub');
   if (sub) sub.textContent = data.length.toLocaleString() + ' transacciones' + (data.length < TX.length ? ' (filtradas de ' + TX.length + ')' : ' registradas');
@@ -2248,24 +2263,21 @@ function renderRegistro(data) {
   });
 
   // Sort within each event group by subcategoria order
-  Object.keys(grouped).forEach(cod => {
-    grouped[cod].sort((a, b) => {
-      const oa = ordenSubcat(a), ob = ordenSubcat(b);
-      return oa - ob;
-    });
-  });
+  Object.keys(grouped).forEach(cod => grouped[cod].sort(cmpFilaTx));
 
   // Build a flat list sorted by fecha_evento DESC
   // Each event group gets the date of its first tx
   const groups = Object.entries(grouped).map(([cod, txs]) => ({
     cod,
     fecha: txs.map(t => t.fecha_evento||'').filter(Boolean).sort().reverse()[0] || '',
+    cre: txs.map(t => String(t.created_at || '')).filter(Boolean).sort()[0] || '',
     txs
   }));
-  groups.sort((a, b) => b.fecha.localeCompare(a.fecha));
+  // Mismo día: el evento creado más reciente arriba, siempre en el mismo orden
+  groups.sort((a, b) => b.fecha.localeCompare(a.fecha) || b.cre.localeCompare(a.cre) || a.cod.localeCompare(b.cod));
 
   // sinCodigo sorted by fecha_evento DESC
-  sinCodigo.sort((a, b) => (b.fecha_evento||'').localeCompare(a.fecha_evento||''));
+  sinCodigo.sort((a, b) => (b.fecha_evento||'').localeCompare(a.fecha_evento||'') || String(b.created_at||'').localeCompare(String(a.created_at||'')));
 
   // Merge groups and sinCodigo by fecha — interleave by date
   const allItems = [];
@@ -2320,7 +2332,8 @@ function renderRegistro(data) {
       + '<td>' + esc(t.responsable) + '</td>'
       + ing + egr
       + '<td><span class="badge ' + bc + '">' + esc(t.estado) + '</span></td>'
-      + '<td><div style="display:flex;gap:3px">'
+      + '<td><div style="display:flex;gap:3px;align-items:center">'
+      + (hasCodigo && groupSize > 1 ? '<span class="tx-mv"><button class="btn btn-ghost btn-sm tx-btn-up" data-id="' + id + '" title="Subir esta fila"><i class="ti ti-chevron-up"></i></button><button class="btn btn-ghost btn-sm tx-btn-down" data-id="' + id + '" title="Bajar esta fila"><i class="ti ti-chevron-down"></i></button></span>' : '')
       + (hasCodigo ? '<button class="btn btn-ghost btn-sm tx-btn-add" data-id="' + id + '" title="Agregar otra fila de este evento (misma fecha y código)" style="padding:3px 5px;font-size:10px;color:var(--blue)"><i class="ti ti-plus"></i></button>' : '')
       + '<button class="btn btn-ghost btn-sm tx-btn-edit" data-id="' + id + '" style="padding:3px 5px;font-size:10px"><i class="ti ti-pencil"></i></button>'
       + '<button class="btn btn-ghost btn-sm tx-btn-dup"  data-id="' + id + '" style="padding:3px 5px;font-size:10px"><i class="ti ti-copy"></i></button>'
@@ -2558,6 +2571,8 @@ function renderPendientes() {
   $('pend-sub').textContent       = cobrar.length + ' por cobrar · ' + pagar.length + ' por pagar';
 
   // ── POR COBRAR ──
+  const abon = {};
+  TX.filter(t => t.estado === 'Cobrado' && /^Abono/.test(t.descripcion || '') && t.codigo_evento).forEach(t => { const k = t.codigo_evento.trim(); abon[k] = (abon[k] || 0) + (parseFloat(t.ingreso) || 0); });
   const rowCobrar = t => '<tr>'
     + '<td>' + fDate(t.fecha_evento) + '</td>'
     + '<td>' + esc(t.categoria) + '</td>'
@@ -2565,11 +2580,14 @@ function renderPendientes() {
     + '<td>' + esc(t.concepto) + '</td>'
     + '<td class="mono">' + esc(t.codigo_evento) + '</td>'
     + '<td>' + esc(t.responsable) + '</td>'
-    + '<td style="font-weight:600;color:var(--blue)">' + fmt(t.ingreso||0) + '</td>'
+    + '<td style="font-weight:600;color:var(--blue)">' + fmt(t.ingreso||0)
+    +   (abon[(t.codigo_evento||'').trim()] ? '<div style="font-size:10px;color:var(--green);font-weight:400">ya abonado ' + fmt(abon[(t.codigo_evento||'').trim()]) + '</div>' : '') + '</td>'
+    + '<td style="white-space:nowrap"><button class="btn btn-ghost btn-sm" onclick="abrirCobro8(\'' + t.id + '\',\'total\')" style="padding:3px 8px;font-size:11px;color:var(--green);border-color:rgba(61,202,110,.35)"><i class="ti ti-check"></i>Cobrado</button> '
+    +   '<button class="btn btn-ghost btn-sm" onclick="abrirCobro8(\'' + t.id + '\',\'abono\')" style="padding:3px 8px;font-size:11px"><i class="ti ti-coin"></i>Abono</button></td>'
     + '</tr>';
   $('p-cobrar-tbody').innerHTML = cobrar.length
     ? cobrar.map(rowCobrar).join('')
-    : '<tr><td colspan="7" style="color:var(--w4);text-align:center;padding:14px">Sin cuentas por cobrar</td></tr>';
+    : '<tr><td colspan="8" style="color:var(--w4);text-align:center;padding:14px">Sin cuentas por cobrar</td></tr>';
 
   // ── POR PAGAR — group by responsable ──
   const tasaBCV  = parseFloat($('tasa-bcv-input')  ? $('tasa-bcv-input').value  : 0) || 0;
@@ -2615,7 +2633,7 @@ function renderPendientes() {
     const detailRows = g.items.map(t =>
       '<tr style="background:rgba(0,0,0,.15)">'
       + '<td style="padding-left:28px;font-size:11px;color:var(--w4)" colspan="2">'
-      +   (t.codigo_evento ? '<span class="mono">'+esc(t.codigo_evento)+'</span> · ' : '')
+      +   (t.codigo_evento ? (nombreEv8(t.codigo_evento) ? '<b style="color:var(--w2);font-weight:600">' + esc(nombreEv8(t.codigo_evento)) + '</b> · ' : '') + '<span class="mono">'+esc(t.codigo_evento)+'</span> · ' : '')
       +   esc(t.subcategoria||'—') + ' · ' + fDate(t.fecha_evento)
       + '</td>'
       + '<td></td><td></td><td></td><td></td>'
@@ -7282,13 +7300,13 @@ document.addEventListener('click', e => {
   if (b) { e.stopPropagation(); abrirConfirmarCot(b.dataset.cot); }
 });
 
-// Código de evento a partir de fecha y cliente: 15062026-SM
-// Si ya existe, le agrega 2, 3, 4...: 15062026-SM2
+// Código de evento a partir de fecha y cliente: 150626-SM
+// Si ya existe, le agrega 2, 3, 4...: 150626-SM2
 function generarCodigoEvento(fecha, cliente) {
   if (!fecha) return '';
   const [y, m, d] = fecha.split('-');
   const ini = String(cliente || 'XX').trim().split(/\s+/).map(w => w[0] || '').slice(0, 2).join('').toUpperCase() || 'XX';
-  const base = d + m + y + '-' + ini;
+  const base = d + m + y.slice(-2) + '-' + ini;
   const usados = new Set(EVS.map(e => e.codigo));
   _historialData.forEach(c => { if (c.codigo_evento) usados.add(c.codigo_evento); });
   if (!usados.has(base)) return base;
@@ -7300,7 +7318,7 @@ async function abrirConfirmarCot(codigoCot) {
   if (!_historialData.length) await cargarHistorial();
   const c = _historialData.find(x => x.codigo === codigoCot);
   if (!c) { alert('No encontré la cotización ' + codigoCot + '.'); return; }
-  if (c.estado === 'Confirmada') { alert('Esta cotización ya está confirmada como ' + (c.codigo_evento || 'evento') + '.'); return; }
+  if (c.estado === 'Confirmada') { toast8('Ya estaba confirmada como ' + (c.codigo_evento || 'evento') + '. Actualicé Seguimiento.'); if (SEG && SEG.items) cargarSeguimiento(); return; }
 
   $('cc-cot').value = c.codigo;
   $('cc-info').innerHTML = '<b style="color:var(--w2)">' + esc(c.cliente || '—') + '</b>'
@@ -7336,7 +7354,7 @@ async function confirmarCotizacion() {
   const sub    = $('cc-sub').value;
   const ref    = $('cc-ref').value || null;
 
-  if (!codigo || !/^\d{8}-/.test(codigo)) { alert('El código debe empezar con la fecha: DDMMAAAA-XX'); return; }
+  if (!codigo || !/^\d{6}-/.test(codigo)) { alert('El código debe empezar con la fecha: DDMMAA-XX (ej: 261226-VP)'); return; }
   if (!fecha) { alert('Pon la fecha del evento.'); return; }
 
   // Si el código ya existe en Registro, solo se vincula (no se crea otro cobro)
@@ -7381,19 +7399,22 @@ async function confirmarCotizacion() {
     await supa.from('evento_asignaciones').update({codigo_evento: codigo}).eq('codigo_evento', pc);
     await supa.from('eventos_logistica').delete().eq('codigo_evento', pc).like('codigo_evento', 'COT %');
   }
-  const {error: e2} = await supa.from('cotizaciones').update({
+  const {data: e2rows, error: e2} = await supa.from('cotizaciones').update({
     estado: 'Confirmada', codigo_evento: codigo, confirmada_at: new Date().toISOString(), fecha_evento: fecha
-  }).eq('codigo', c.codigo);
+  }).eq('codigo', c.codigo).select('codigo');
+  const e2b = !e2 && !(e2rows && e2rows.length);
+  try { await supa.from('proyectos').update({codigo_evento: codigo}).in('codigo_cot', [...new Set([c.codigo, c.codigo.replace(/-P\d+$/, '')])]); } catch (e) {}
 
   btn.disabled = false;
   $('modal-confirmar-cot').classList.remove('show');
 
-  if (e2) {
-    alert('El evento se creó en Registro, pero la cotización no se pudo marcar como confirmada:\n' + e2.message
-        + '\n\n¿Corriste el SQL de la Fase 2?');
+  if (e2 || e2b) {
+    alert('El evento ' + codigo + ' quedó en Registro, pero la cotización no se pudo marcar como confirmada'
+        + (e2 ? ' (' + e2.message + ')' : ' (tu usuario no tiene permiso para cambiarla)') + '.');
   }
 
   await Promise.all([cargarTX(), cargarHistorial()]);
+  if (SEG && SEG.items) cargarSeguimiento();
   if ($('v-calendario') && $('v-calendario').classList.contains('on')) renderCalendario();
 
   if (confirm('✓ ' + codigo + ' confirmado' + (yaExiste ? ' y vinculado' : ' y cargado en Registro como Por cobrar') + '.\n\n'
@@ -8481,7 +8502,10 @@ async function accionProyecto(acc, key) {
   if (String(acc).startsWith('prop:')) { cerrar(); cargarCotizacion(acc.slice(5)); return; }
   if (acc === 'dispo')     { cerrar(); abrirDisponibilidad(it); return; }
   if (acc === 'seguir')    { cerrar(); abrirSeguimiento(it.cot.codigo); }
-  if (acc === 'aprobado')  { cerrar(); abrirConfirmarCot(it.cot.codigo); }
+  if (acc === 'aprobado')  { cerrar();
+    if (it.cot) abrirConfirmarCot(it.cot.codigo);
+    else if (it.codEv) toast8('Este evento ya está en Registro como ' + it.codEv + '.');
+    else if (confirm('Esta solicitud todavía no tiene cotización. ¿Armarla ahora?')) cotizacionDesdeProyecto(it); }
   if (acc === 'tareas')    { cerrar(); abrirTareas(it.codEv, it.cliente); }
   if (acc === 'logistica') { cerrar(); irALogistica(it.codEv); }
   if (acc === 'cuentas')   { cerrar(); const b = document.querySelector('.ni[onclick*="pendientes"]'); if (b) sv('pendientes', b); }
@@ -8495,7 +8519,7 @@ async function accionProyecto(acc, key) {
     if (await guardarProyecto(it, {etapa: 'finalizado', finalizado_at: new Date().toISOString()})) { cerrar(); renderSeguimiento(); }
   }
   if (acc === 'negado') {
-    const motivo = prompt('¿Por qué no se dio? (opcional)\nEj: precio, eligieron otro proveedor, se canceló el evento');
+    const motivo = await pedirMotivoNegado(it);
     if (motivo === null) return;
     if (it.cot) await supa.from('cotizaciones').update({estado: 'Perdida'}).eq('codigo', it.cot.codigo);
     if (await guardarProyecto(it, {etapa: 'negado', motivo_negado: motivo.trim() || null})) {
@@ -8879,6 +8903,333 @@ async function checkSession() {
 
 checkSession();
 
+
+</script>
+<script>
+/* ===================== v8 ===================== */
+function toast8(msg, ms) {
+  let t = document.getElementById('toast8');
+  if (!t) { t = document.createElement('div'); t.id = 'toast8';
+    t.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--black3);border:1px solid var(--border2);color:var(--w2);padding:10px 16px;border-radius:10px;font-size:13px;z-index:900;box-shadow:0 6px 24px rgba(0,0,0,.5);max-width:90vw;text-align:center';
+    document.body.appendChild(t); }
+  t.textContent = msg; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', ms || 3500);
+}
+(function () {
+  const s = document.createElement('style');
+  s.textContent = '.fl8-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}'
+    + '.fl8-t{background:var(--black3);border:1px solid var(--border);border-radius:10px;padding:11px 13px}'
+    + '.fl8-t .l{font-size:10.5px;color:var(--w4);text-transform:uppercase;letter-spacing:.6px}'
+    + '.fl8-t .v{font-size:20px;font-weight:700;margin-top:3px;color:var(--w2)}'
+    + '.fl8-t .s{font-size:10.5px;color:var(--w4);margin-top:2px}'
+    + '.fl8-in{width:95px!important;padding:3px 6px!important;font-size:12px!important;text-align:right}'
+    + '.fl8-b{padding:2px 6px!important;font-size:10px!important}'
+    + '.fl8-msg{font-size:13px;padding:10px 13px;border-radius:8px;margin-bottom:12px;line-height:1.5}'
+    + '.neg8-row{display:grid;grid-template-columns:170px 1fr 70px;gap:8px;align-items:center;font-size:12px;margin:5px 0}'
+    + '.neg8-bar{height:9px;border-radius:5px;background:var(--red);opacity:.75}'
+    + '.tx-mv{display:inline-flex;flex-direction:column;gap:1px}.tx-mv button{padding:0 4px!important;font-size:9px!important;line-height:1.1}';
+  document.head.appendChild(s);
+})();
+const _num8 = v => parseFloat(v) || 0;
+function nombreEv8(cod) { const e = EVS.find(x => x.codigo === cod); return e ? (e.cliente || '') : ''; }
+
+/* ---- Seguimiento: motivo al negar ---- */
+const MOTIVOS_NEG = ['Precio / presupuesto alto', 'Eligió otro proveedor', 'Evento cancelado o pospuesto', 'No respondió', 'Cambió lo que necesitaba', 'Blast no tenía disponibilidad', 'Otro'];
+function pedirMotivoNegado(it) {
+  return new Promise(res => {
+    let m = document.getElementById('modal-neg8');
+    if (!m) {
+      m = document.createElement('div'); m.className = 'modal-bg'; m.id = 'modal-neg8';
+      m.innerHTML = '<div class="modal" style="width:420px"><div class="modal-title">¿Por qué no se dio?</div>'
+        + '<div id="neg8-cli" style="font-size:12px;color:var(--w4);margin-bottom:10px"></div>'
+        + '<div id="neg8-ops" style="display:grid;gap:7px;margin-bottom:12px"></div>'
+        + '<div class="fgrp"><label class="flabel">Nota (opcional)</label><input type="text" id="neg8-nota" placeholder="Ej: se fue con uno más barato"></div>'
+        + '<div class="btn-row" style="justify-content:flex-end;margin-top:14px"><button class="btn btn-ghost btn-sm" id="neg8-x">Cancelar</button>'
+        + '<button class="btn btn-sm" id="neg8-ok" style="background:var(--red);color:#fff;border-color:var(--red)">Marcar como negado</button></div></div>';
+      document.body.appendChild(m);
+    }
+    $('neg8-cli').textContent = it.cliente || '';
+    $('neg8-ops').innerHTML = MOTIVOS_NEG.map((t, i) => '<label style="display:flex;gap:8px;align-items:center;font-size:13px;color:var(--w2);cursor:pointer"><input type="radio" name="neg8" value="' + esc(t) + '"' + (i === 0 ? ' checked' : '') + ' style="width:auto"> ' + esc(t) + '</label>').join('');
+    $('neg8-nota').value = '';
+    m.classList.add('show');
+    const fin = v => { m.classList.remove('show'); res(v); };
+    $('neg8-x').onclick = () => fin(null);
+    $('neg8-ok').onclick = () => { const r = (m.querySelector('input[name=neg8]:checked') || {}).value || 'Otro'; const n = $('neg8-nota').value.trim(); fin(n ? r + ' · ' + n : r); };
+  });
+}
+function renderNegados() {
+  const box = $('seg-neg'); if (!box) return;
+  const d = new Date(); d.setFullYear(d.getFullYear() - 1); const d0 = isoLocal(d);
+  const base = c => String(c || '').replace(/-P\d+$/, '');
+  const dia = x => String(x || '').slice(0, 10);
+  const cots = {}; (_historialData || []).forEach(c => cots[c.codigo] = c);
+  const negP = (SEG.proyectos || []).filter(p => p.etapa === 'negado' && dia(p.updated_at || p.created_at) >= d0);
+  const cub = new Set(negP.map(p => base(p.codigo_cot)).filter(Boolean));
+  const perd = {}; (_historialData || []).filter(c => c.estado === 'Perdida' && !cub.has(base(c.codigo)) && dia(c.created_at || c.fecha_evento) >= d0).forEach(c => perd[base(c.codigo)] = c);
+  const gan = new Set((_historialData || []).filter(c => c.estado === 'Confirmada' && dia(c.created_at || c.fecha_evento) >= d0).map(c => base(c.codigo)));
+  const mot = {}; let plata = 0;
+  negP.forEach(p => { const k = String(p.motivo_negado || '').split(' · ')[0].trim() || 'Sin motivo'; mot[k] = (mot[k] || 0) + 1; const c = cots[p.codigo_cot]; if (c) plata += _num8(c.total); });
+  Object.values(perd).forEach(c => { mot['Sin motivo'] = (mot['Sin motivo'] || 0) + 1; plata += _num8(c.total); });
+  const nNeg = negP.length + Object.keys(perd).length, nGan = gan.size, tot = nNeg + nGan;
+  if (!tot) { box.innerHTML = '<div style="color:var(--w4);font-size:12px">Todavía no hay datos de los últimos 12 meses.</div>'; return; }
+  const max = Math.max(1, ...Object.values(mot));
+  box.innerHTML = '<div class="fl8-grid">'
+    + '<div class="fl8-t"><div class="l">Se cerraron</div><div class="v" style="color:var(--green)">' + nGan + ' de ' + tot + '</div><div class="s">' + Math.round(nGan / tot * 100) + '% de cierre</div></div>'
+    + '<div class="fl8-t"><div class="l">No se dieron</div><div class="v" style="color:var(--red)">' + nNeg + '</div><div class="s">' + Math.round(nNeg / tot * 100) + '% de lo cotizado</div></div>'
+    + '<div class="fl8-t"><div class="l">Dinero que no se cerró</div><div class="v">' + fmt(plata) + '</div><div class="s">según el total cotizado</div></div></div>'
+    + Object.entries(mot).sort((a, b) => b[1] - a[1]).map(([k, n]) => '<div class="neg8-row"><span style="color:var(--w2)">' + esc(k) + '</span><div class="neg8-bar" style="width:' + Math.max(4, Math.round(n / max * 100)) + '%"></div><span style="color:var(--w4);text-align:right">' + n + ' · ' + Math.round(n / nNeg * 100) + '%</span></div>').join('');
+}
+renderSeguimiento = (o => function () { const r = o.apply(this, arguments); try { renderNegados(); } catch (e) { console.error(e); } return r; })(renderSeguimiento);
+
+/* ---- Seguimiento: un evento confirmado no se duplica en Producción ---- */
+function dedupeEventos8() {
+  const items = SEG.items || {};
+  const norm = s => _normNombre(s || '');
+  Object.keys(items).filter(k => k[0] === 'e').forEach(k => {
+    const e = items[k].ev; if (!e) return;
+    const cod = e.codigo;
+    const otros = Object.values(items).filter(x => x.key !== k && !(x.p && x.p.etapa === 'negado'));
+    let x = otros.find(x => [x.cot].concat(x.props || []).some(c => c && c.codigo_evento === cod)) || otros.find(x => x.p && x.p.codigo_evento === cod);
+    const exacto = !!x;
+    if (!x) x = otros.find(x => !x.codEv && x.fecha && x.fecha === e.fecha && norm(x.cliente) && norm(x.cliente) === norm(e.cliente));
+    if (!x || (x.codEv && x.codEv !== cod)) return;
+    x.codEv = cod; x.ev = x.ev || e; delete items[k];
+    if (exacto && x.p && !x.p.codigo_evento) supa.from('proyectos').update({codigo_evento: cod}).eq('id', x.p.id).then(r => { if (!r.error) x.p.codigo_evento = cod; });
+  });
+}
+armarProyectos = (o => function () { const r = o.apply(this, arguments); try { dedupeEventos8(); } catch (e) { console.error(e); } return r; })(armarProyectos);
+
+/* ---- Registro: mover filas dentro del evento ---- */
+document.addEventListener('click', e => {
+  const u = e.target.closest('.tx-btn-up'), d = e.target.closest('.tx-btn-down');
+  if (u) moverFilaTx(u.dataset.id, -1);
+  if (d) moverFilaTx(d.dataset.id, 1);
+});
+async function moverFilaTx(id, dir) {
+  const t = TX.find(x => String(x.id) === String(id)); if (!t || !t.codigo_evento) return;
+  const cod = t.codigo_evento.trim();
+  const g = TX.filter(x => (x.codigo_evento || '').trim() === cod).sort(cmpFilaTx);
+  const i = g.indexOf(t), j = i + dir; if (i < 0 || j < 0 || j >= g.length) return;
+  [g[i], g[j]] = [g[j], g[i]];
+  for (let k = 0; k < g.length; k++) {
+    if (g[k].orden === k) continue;
+    const {error} = await supa.from('transacciones').update({orden: k}).eq('id', g[k].id);
+    if (error) { alert('No se pudo guardar el orden. Falta correr el SQL de esta versión (columna "orden").\n' + error.message); return; }
+    g[k].orden = k;
+  }
+  filtrarRegistro();
+}
+
+/* ---- Nuevo evento completo: cliente → concepto del ingreso, nombres sugeridos en gastos ---- */
+function llenarNombres8() {
+  if (llenarNombres8.t && Date.now() - llenarNombres8.t < 60000) return;
+  llenarNombres8.t = Date.now();
+  const mk = (id, arr) => { let dl = $(id); if (!dl) { dl = document.createElement('datalist'); dl.id = id; document.body.appendChild(dl); }
+    const seen = new Map(); arr.forEach(n => { n = String(n || '').trim(); if (n && !seen.has(n.toLowerCase())) seen.set(n.toLowerCase(), n); });
+    dl.innerHTML = [...seen.values()].sort((a, b) => a.localeCompare(b)).map(n => '<option value="' + esc(n) + '">').join(''); };
+  mk('dl-nombres8', TX.filter(t => _num8(t.egreso) > 0).map(t => t.concepto).concat(typeof DB_CONCEPTOS !== 'undefined' ? DB_CONCEPTOS : [], (USUARIOS || []).map(u => u.nombre)));
+  mk('dl-clientes8', EVS.map(e => e.cliente).concat(TX.filter(t => _num8(t.ingreso) > 0).map(t => t.concepto)));
+  const c = $('chk-cliente'); if (c) { c.setAttribute('list', 'dl-clientes8'); c.autocomplete = 'off'; }
+}
+addFilaEvento = (o => function (tipo, data) {
+  const r = o.apply(this, arguments);
+  try {
+    llenarNombres8();
+    const tb = $(tipo === 'ing' ? 'ev-ingresos' : 'ev-egresos'); const tr = tb && tb.lastElementChild; const inp = tr && tr.querySelector('.ev-concepto');
+    if (inp) {
+      if (tipo === 'ing') { const cli = ($('chk-cliente').value || '').trim(); if (!inp.value) inp.value = cli; inp.dataset.auto = inp.value === cli ? '1' : ''; inp.addEventListener('input', () => inp.dataset.auto = ''); }
+      else { inp.setAttribute('list', 'dl-nombres8'); inp.autocomplete = 'off'; }
+    }
+  } catch (e) { console.error(e); }
+  return r;
+})(addFilaEvento);
+document.addEventListener('input', e => {
+  if (!e.target || e.target.id !== 'chk-cliente') return;
+  const v = e.target.value.trim();
+  document.querySelectorAll('#ev-ingresos .ev-concepto').forEach(i => { if (!i.value || i.dataset.auto === '1') { i.value = v; i.dataset.auto = '1'; } });
+});
+
+/* ---- Por cobrar: Cobrado / Abono ---- */
+function abrirCobro8(id, modo) {
+  const t = TX.find(x => String(x.id) === String(id)); if (!t) return;
+  let m = $('modal-cobro8');
+  if (!m) {
+    m = document.createElement('div'); m.className = 'modal-bg'; m.id = 'modal-cobro8';
+    m.innerHTML = '<div class="modal" style="width:420px"><div class="modal-title" id="cb8-tit"></div>'
+      + '<div id="cb8-info" style="font-size:12px;color:var(--w3);background:var(--black3);padding:9px 12px;border-radius:8px;margin-bottom:12px"></div>'
+      + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'
+      + '<div class="fgrp"><label class="flabel">Monto cobrado ($)</label><input type="number" id="cb8-monto" step="0.01"></div>'
+      + '<div class="fgrp"><label class="flabel">Fecha de cobro</label><input type="date" id="cb8-fecha"></div>'
+      + '<div class="fgrp"><label class="flabel">¿Quién lo recibió?</label><select id="cb8-resp"></select></div>'
+      + '<div class="fgrp"><label class="flabel">Método</label><select id="cb8-met"></select></div></div>'
+      + '<div id="cb8-nota" style="font-size:11px;color:var(--w4);margin-top:8px"></div>'
+      + '<div class="btn-row" style="justify-content:flex-end;margin-top:14px"><button class="btn btn-ghost btn-sm" onclick="$(\'modal-cobro8\').classList.remove(\'show\')">Cancelar</button>'
+      + '<button class="btn btn-sm" id="cb8-ok" style="background:var(--green);color:#000;border-color:var(--green)">Guardar</button></div></div>';
+    document.body.appendChild(m);
+  }
+  const total = _num8(t.ingreso);
+  $('cb8-tit').textContent = modo === 'abono' ? 'Registrar abono' : 'Marcar como cobrado';
+  $('cb8-info').innerHTML = '<b style="color:var(--w2)">' + esc(t.concepto || '') + '</b> · <span class="mono">' + esc(t.codigo_evento || '') + '</span><br>Falta por cobrar: <b style="color:var(--blue)">' + fmt(total) + '</b>';
+  $('cb8-monto').value = modo === 'abono' ? '' : total;
+  $('cb8-monto').disabled = modo !== 'abono';
+  $('cb8-fecha').value = hoyLocalISO();
+  const socios = SOCIOS_LIST.slice(); if (t.responsable && !socios.includes(t.responsable)) socios.push(t.responsable);
+  const def = socios.includes(t.responsable) ? t.responsable : (SOCIOS_LIST.find(s => mismaPersona(s, CURRENT_USER.nombre)) || SOCIOS_LIST[0]);
+  $('cb8-resp').innerHTML = socios.map(s => '<option' + (s === def ? ' selected' : '') + '>' + esc(s) + '</option>').join('');
+  $('cb8-met').innerHTML = METODOS.map(x => '<option value="' + x + '"' + (x === (t.metodo_pago || '') ? ' selected' : '') + '>' + (x || '—') + '</option>').join('');
+  $('cb8-nota').textContent = modo === 'abono' ? 'El abono queda como una fila "Cobrado" y lo que falta sigue como "Por cobrar" en el mismo evento.' : 'Cuenta para el Balance de quien lo recibió.';
+  $('cb8-ok').onclick = () => guardarCobro8(t.id);
+  m.classList.add('show');
+  if (modo === 'abono') setTimeout(() => $('cb8-monto').focus(), 50);
+}
+async function guardarCobro8(id) {
+  const t = TX.find(x => String(x.id) === String(id)); if (!t) return;
+  const total = _num8(t.ingreso), mto = Math.round(_num8($('cb8-monto').value) * 100) / 100;
+  const fecha = $('cb8-fecha').value, resp = $('cb8-resp').value, met = $('cb8-met').value || null;
+  if (mto <= 0) { alert('Escribe el monto.'); return; }
+  if (mto > total + 0.005) { alert('El abono es mayor que lo que falta por cobrar (' + fmt(total) + ').'); return; }
+  if (!fecha) { alert('Pon la fecha de cobro.'); return; }
+  const btn = $('cb8-ok'); btn.disabled = true;
+  const upd = {estado: 'Cobrado', fecha_pago: fecha, responsable: resp, metodo_pago: met};
+  let error;
+  if (mto >= total - 0.005) {
+    ({error} = await supa.from('transacciones').update(upd).eq('id', t.id));
+  } else {
+    const {id: _, created_at: __, ...base} = t;
+    const nuevo = Object.assign({}, base, upd, {ingreso: mto, egreso: 0, descripcion: 'Abono' + (t.descripcion ? ' · ' + t.descripcion : '')});
+    const ins = await supa.from('transacciones').insert(nuevo).select('id').single();
+    error = ins.error;
+    if (!error) {
+      const r2 = await supa.from('transacciones').update({ingreso: Math.round((total - mto) * 100) / 100}).eq('id', t.id);
+      if (r2.error) { await supa.from('transacciones').delete().eq('id', ins.data.id); error = r2.error; }
+    }
+  }
+  btn.disabled = false;
+  if (error) { alert('No se pudo guardar: ' + error.message); return; }
+  $('modal-cobro8').classList.remove('show');
+  await cargarTX();
+  renderPendientes();
+  toast8(mto >= total - 0.005 ? 'Marcado como cobrado: ' + fmt(mto) : 'Abono de ' + fmt(mto) + ' guardado. Falta ' + fmt(total - mto));
+}
+
+/* ---- Estadísticas: resumen por persona ---- */
+const MESES8 = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+function renderHonPersona() {
+  const sp = $('ep8-per'), sa = $('ep8-anio'); if (!sp || !sa) return;
+  const rel = TX.filter(t => _num8(t.egreso) > 0 && t.concepto && /honorar|vi[aá]tic|comisi/i.test(t.subcategoria || ''));
+  const key = s => _normNombre(s);
+  const per = {}; rel.forEach(t => { const k = key(t.concepto); (per[k] = per[k] || {n: t.concepto, tot: 0}).tot += _num8(t.egreso); });
+  const ps = Object.entries(per).sort((a, b) => b[1].tot - a[1].tot);
+  if (!ps.length) { $('ep8-tb').innerHTML = '<tr><td colspan="7" style="color:var(--w4)">Sin datos</td></tr>'; return; }
+  if (sp.options.length !== ps.length) { const prev = sp.value; sp.innerHTML = ps.map(([k, v]) => '<option value="' + esc(k) + '">' + esc(v.n) + '</option>').join(''); if (prev && per[prev]) sp.value = prev; }
+  const anios = [...new Set(rel.map(t => (t.fecha_evento || '').slice(0, 4)).filter(Boolean))].sort().reverse();
+  if (sa.options.length !== anios.length + 1) { const prev = sa.value, yy = String(new Date().getFullYear());
+    sa.innerHTML = '<option value="">Todos los años</option>' + anios.map(a => '<option>' + a + '</option>').join('');
+    sa.value = prev && anios.includes(prev) ? prev : (anios.includes(yy) ? yy : ''); }
+  const P = sp.value, A = sa.value;
+  const enA = t => !A || (t.fecha_evento || '').startsWith(A);
+  const mine = rel.filter(t => key(t.concepto) === P && enA(t));
+  const bk = {}; const evsAll = new Set();
+  mine.forEach(t => {
+    const f = t.fecha_evento || ''; const k = A ? f.slice(5, 7) : f.slice(0, 4); if (!k) return;
+    const b = bk[k] = bk[k] || {evs: new Set(), hon: 0, via: 0, com: 0, pend: 0};
+    const m = _num8(t.egreso), s = (t.subcategoria || '').toLowerCase();
+    if (s.includes('honorar')) b.hon += m; else if (/vi[aá]tic/.test(s)) b.via += m; else b.com += m;
+    if (t.estado === 'Por pagar') b.pend += m;
+    const ev = t.codigo_evento || ('d' + f); b.evs.add(ev); evsAll.add(ev);
+  });
+  const keys = A ? Object.keys(bk).sort() : Object.keys(bk).sort().reverse();
+  const tot = {hon: 0, via: 0, com: 0, pend: 0};
+  const rows = keys.map(k => { const b = bk[k]; const T = b.hon + b.via + b.com; ['hon', 'via', 'com', 'pend'].forEach(x => tot[x] += b[x]);
+    return '<tr><td>' + (A ? MESES8[+k - 1] : k) + '</td><td>' + b.evs.size + '</td><td>' + fmt(b.hon) + '</td><td>' + fmt(b.via) + '</td><td>' + fmt(b.com) + '</td><td style="color:var(--blue);font-weight:600">' + fmt(T) + '</td><td style="color:' + (b.pend ? 'var(--orange)' : 'var(--w4)') + '">' + (b.pend ? fmt(b.pend) : '—') + '</td></tr>'; });
+  const TT = tot.hon + tot.via + tot.com;
+  $('ep8-h0').textContent = A ? 'Mes' : 'Año';
+  $('ep8-tb').innerHTML = rows.join('') + '<tr style="font-weight:700;background:rgba(67,189,237,.06)"><td>Total</td><td>' + evsAll.size + '</td><td>' + fmt(tot.hon) + '</td><td>' + fmt(tot.via) + '</td><td>' + fmt(tot.com) + '</td><td style="color:var(--blue)">' + fmt(TT) + '</td><td style="color:var(--orange)">' + (tot.pend ? fmt(tot.pend) : '—') + '</td></tr>';
+  let mejor = null; keys.forEach(k => { const b = bk[k]; const T = b.hon + b.via + b.com; if (!mejor || T > mejor.T) mejor = {k, T}; });
+  const rank = {}; rel.filter(enA).forEach(t => { const k = key(t.concepto); rank[k] = (rank[k] || 0) + _num8(t.egreso); });
+  const pos = Object.entries(rank).sort((a, b) => b[1] - a[1]).findIndex(x => x[0] === P) + 1;
+  const ult = mine.slice().sort((a, b) => (b.fecha_evento || '').localeCompare(a.fecha_evento || ''))[0];
+  const periodos = A ? keys.length : keys.length;
+  const tile = (l, v, s, c) => '<div class="fl8-t"><div class="l">' + l + '</div><div class="v"' + (c ? ' style="color:' + c + '"' : '') + '>' + v + '</div><div class="s">' + s + '</div></div>';
+  $('ep8-kpi').innerHTML = tile('Ganado', fmt(TT), A ? 'en ' + A : 'en total', 'var(--blue)')
+    + tile('Eventos trabajados', evsAll.size, 'Promedio ' + fmt(TT / Math.max(1, evsAll.size)) + ' por evento')
+    + tile(A ? 'Promedio por mes' : 'Promedio por año', fmt(TT / Math.max(1, periodos)), periodos + (A ? (periodos === 1 ? " mes" : " meses") : (periodos === 1 ? " año" : " años")) + " con trabajo")
+    + tile(A ? 'Mejor mes' : 'Mejor año', mejor ? (A ? MESES8[+mejor.k - 1] : mejor.k) : '—', mejor ? fmt(mejor.T) : '')
+    + tile('Pendiente por pagarle', tot.pend ? fmt(tot.pend) : '$0', tot.pend ? 'en Cuentas pendientes' : 'al día', tot.pend ? 'var(--orange)' : 'var(--green)')
+    + tile('Puesto', pos ? '#' + pos + ' de ' + Object.keys(rank).length : '—', 'en lo pagado al equipo' + (ult ? ' · último: ' + fDate(ult.fecha_evento) : ''));
+}
+renderEstadisticas = (o => function () { const r = o.apply(this, arguments); try { renderHonPersona(); } catch (e) { console.error(e); } return r; })(renderEstadisticas);
+
+/* ---- Balance: flujo de caja ---- */
+function leerEsp8() { try { return JSON.parse(localStorage.getItem('blast_flujo8') || '{}') || {}; } catch (e) { return {}; } }
+function guardarEsp8(k, v) { const o = leerEsp8(); if (v === null || v === '' || isNaN(v)) delete o[k]; else o[k] = Math.max(0, +v); try { localStorage.setItem('blast_flujo8', JSON.stringify(o)); } catch (e) {} renderFlujo(); }
+function espPct8(k, total, p) { guardarEsp8(k, Math.round(total * p) / 100); }
+function renderFlujo() {
+  const box = $('flujo8'); if (!box) return;
+  const hoy = hoyLocalISO(); const en30 = new Date(); en30.setDate(en30.getDate() + 30); const h30 = isoLocal(en30);
+  const disp = SOCIOS_DEF.reduce((s, so) => { const r = TX.filter(t => t.responsable === so.nombre);
+    return s + r.filter(t => t.estado === 'Cobrado').reduce((a, t) => a + _num8(t.ingreso), 0) - r.filter(t => t.estado === 'Pagado').reduce((a, t) => a + _num8(t.egreso), 0); }, 0);
+  const pc = TX.filter(t => t.estado === 'Por cobrar' && _num8(t.ingreso) > 0), pp = TX.filter(t => t.estado === 'Por pagar' && _num8(t.egreso) > 0);
+  const totPC = pc.reduce((s, t) => s + _num8(t.ingreso), 0), totPP = pp.reduce((s, t) => s + _num8(t.egreso), 0);
+  const ppProx = pp.filter(t => (t.fecha_evento || '') >= hoy).reduce((s, t) => s + _num8(t.egreso), 0);
+  const pp30 = pp.filter(t => (t.fecha_evento || '') >= hoy && (t.fecha_evento || '') <= h30).reduce((s, t) => s + _num8(t.egreso), 0);
+  const ppPas = totPP - ppProx;
+  const ev = {};
+  pc.forEach(t => { const k = (t.codigo_evento || '').trim() || ('id' + t.id);
+    const e = ev[k] = ev[k] || {k, cod: (t.codigo_evento || '').trim(), cli: nombreEv8(t.codigo_evento) || t.concepto || '—', fecha: t.fecha_evento || '', pc: 0, pp: 0};
+    e.pc += _num8(t.ingreso); });
+  pp.forEach(t => { const k = (t.codigo_evento || '').trim(); if (k && ev[k]) ev[k].pp += _num8(t.egreso); });
+  const esp = leerEsp8();
+  const lista = Object.values(ev).sort((a, b) => a.fecha.localeCompare(b.fecha));
+  const espDe = e => esp[e.k] != null ? Math.min(esp[e.k], e.pc) : e.pc;
+  const espTot = lista.reduce((s, e) => s + espDe(e), 0);
+  const libre = disp - totPP, proy = disp + espTot - totPP, proy100 = disp + totPC - totPP;
+  const col = v => v >= 0 ? 'var(--green)' : 'var(--red)';
+  const tile = (l, v, s, c) => '<div class="fl8-t"><div class="l">' + l + '</div><div class="v" style="color:' + (c || 'var(--w2)') + '">' + v + '</div><div class="s">' + s + '</div></div>';
+  let msg;
+  if (libre < 0) {
+    const top = lista.slice().sort((a, b) => b.pc - a.pc).slice(0, 3).map(e => esc(e.cli) + ' (' + fmt(e.pc) + ')').join(', ');
+    msg = '<div class="fl8-msg" style="background:rgba(232,72,85,.1);border:1px solid rgba(232,72,85,.35);color:var(--w2)"><b style="color:var(--red)">Ojo:</b> con lo que hay hoy no alcanza para pagar todo lo pendiente. Faltan <b>' + fmt(-libre) + '</b>.'
+      + (top ? ' Lo que más ayuda es cobrar: ' + top + '.' : '') + (pp30 ? ' En los próximos 30 días hay ' + fmt(pp30) + ' por pagar de eventos.' : '') + '</div>';
+  } else {
+    msg = '<div class="fl8-msg" style="background:rgba(61,202,110,.08);border:1px solid rgba(61,202,110,.3);color:var(--w2)">Si pagas todo lo pendiente hoy, te quedan <b style="color:var(--green)">' + fmt(libre) + '</b> libres.'
+      + (ppProx ? ' Aparta <b>' + fmt(ppProx) + '</b> para los gastos de eventos que vienen' + (pp30 ? ' (' + fmt(pp30) + ' en los próximos 30 días)' : '') + '.' : '')
+      + ' Con lo que esperas cobrar, cerrarías en <b style="color:' + col(proy) + '">' + fmt(proy) + '</b>.</div>';
+  }
+  box.innerHTML = '<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><div class="ctitle" style="margin:0;flex:1">Flujo de caja · tu amigo financiero</div>'
+    + '<button class="btn btn-ghost btn-sm" onclick="try{localStorage.removeItem(\'blast_flujo8\')}catch(e){};renderFlujo()" title="Vuelve a suponer que se cobra todo">Restablecer</button></div>'
+    + '<div class="fl8-grid">'
+    + tile('Disponible hoy', fmt(disp), 'lo que tienen los socios en mano', col(disp))
+    + tile('Por cobrar', fmt(totPC), lista.length + ' evento' + (lista.length === 1 ? '' : 's'), 'var(--blue)')
+    + tile('Por pagar', fmt(totPP), 'eventos que vienen ' + fmt(ppProx) + ' · ya pasados ' + fmt(ppPas), 'var(--orange)')
+    + tile('Libre si pagas todo', fmt(libre), 'disponible − por pagar', col(libre))
+    + tile('Proyección', fmt(proy), 'con lo que esperas cobrar' + (Math.abs(proy100 - proy) > 0.5 ? ' · si cobras todo: ' + fmt(proy100) : ''), col(proy))
+    + '</div>' + msg
+    + (lista.length ? '<div style="font-size:11px;color:var(--w4);margin-bottom:6px">Cambia “Espero cobrar” en los eventos donde no estés seguro. Se guarda en este equipo.</div>'
+      + '<div class="twrap"><table><thead><tr><th>Evento</th><th>Fecha</th><th style="text-align:right">Por cobrar</th><th style="text-align:right">Espero cobrar</th><th></th><th style="text-align:right">Por pagar del evento</th></tr></thead><tbody>'
+      + lista.map(e => { const v = espDe(e), k = esc(e.k).replace(/'/g, '');
+        return '<tr><td><b style="color:var(--w2)">' + esc(e.cli) + '</b>' + (e.cod ? ' <span class="mono" style="font-size:10px;color:var(--w4)">' + esc(e.cod) + '</span>' : '') + '</td>'
+          + '<td>' + fDate(e.fecha) + '</td><td style="text-align:right;color:var(--blue)">' + fmt(e.pc) + '</td>'
+          + '<td style="text-align:right"><input type="number" class="fl8-in" value="' + (Math.round(v * 100) / 100) + '" onchange="guardarEsp8(\'' + k + '\', this.value === \'\' ? null : parseFloat(this.value))"' + (esp[e.k] != null && v < e.pc ? ' style="color:var(--orange)"' : '') + '></td>'
+          + '<td style="white-space:nowrap">' + [100, 50, 0].map(p => '<button class="btn btn-ghost btn-sm fl8-b" onclick="espPct8(\'' + k + '\',' + e.pc + ',' + p + ')">' + p + '%</button>').join(' ') + '</td>'
+          + '<td style="text-align:right;color:' + (e.pp ? 'var(--orange)' : 'var(--w4)') + '">' + (e.pp ? fmt(e.pp) : '—') + '</td></tr>'; }).join('')
+      + '</tbody></table></div>' : '<div style="color:var(--w4);font-size:12px">No hay cobros pendientes.</div>')
+    + '<details id="log8" style="margin-top:14px" ontoggle="if(this.open)cargarLog8()"><summary style="cursor:pointer;font-size:12px;color:var(--w4)">Ver cambios recientes en Registro (quién cambió qué)</summary><div id="log8-body" style="margin-top:8px;font-size:12px;color:var(--w4)">Cargando…</div></details>';
+}
+async function cargarLog8() {
+  const b = $('log8-body'); if (!b) return;
+  const {data, error} = await supa.from('transacciones_log').select('*').order('cuando', {ascending: false}).limit(60);
+  if (error) { b.textContent = 'Falta correr el SQL del historial de cambios en Supabase.'; return; }
+  if (!data || !data.length) { b.textContent = 'Todavía no hay cambios registrados.'; return; }
+  const quien = id => { const u = (USUARIOS || []).find(u => u.id === id || u.user_id === id || u.auth_id === id); return u ? u.nombre : '—'; };
+  const desc = r => { const x = r.despues || r.antes || {}; return esc(x.concepto || '') + ' · ' + esc(x.codigo_evento || '') + ' · ' + fmt(_num8(x.ingreso) || _num8(x.egreso)); };
+  const cambio = r => { if (r.accion !== 'UPDATE' || !r.antes || !r.despues) return r.accion === 'INSERT' ? 'Creó' : 'Borró';
+    const ks = ['estado', 'responsable', 'ingreso', 'egreso', 'concepto', 'fecha_pago', 'codigo_evento'].filter(k => String(r.antes[k] ?? '') !== String(r.despues[k] ?? ''));
+    return ks.length ? ks.map(k => k + ': ' + esc(String(r.antes[k] ?? '—')) + ' → ' + esc(String(r.despues[k] ?? '—'))).join('; ') : 'Editó'; };
+  b.innerHTML = '<div class="twrap"><table><thead><tr><th>Cuándo</th><th>Quién</th><th>Fila</th><th>Cambio</th></tr></thead><tbody>'
+    + data.map(r => '<tr><td style="white-space:nowrap">' + new Date(r.cuando).toLocaleString('es-VE', {day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'}) + '</td><td>' + esc(quien(r.quien)) + '</td><td>' + desc(r) + '</td><td>' + cambio(r) + '</td></tr>').join('')
+    + '</tbody></table></div>';
+}
+renderBalance = (o => function () { const r = o.apply(this, arguments); try { renderFlujo(); } catch (e) { console.error(e); } return r; })(renderBalance);
 
 </script>
 </body>

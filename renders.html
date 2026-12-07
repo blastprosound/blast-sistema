@@ -4101,5 +4101,50 @@ initV4();
 initV5();
 initV6();
 initV7();
+/* ---------- v8: medir más visible + truss fácil de seleccionar ---------- */
+function v3tip(t,keep){let el=$("v3tip");if(!el){el=document.createElement("div");el.id="v3tip";el.hidden=true;$("v3wrap").appendChild(el);}
+  clearTimeout(v3tip.h);if(!t){el.hidden=true;return;}el.innerHTML="";const s=document.createElement("span");s.textContent=t;el.appendChild(s);
+  if(measPend){const b=document.createElement("button");b.type="button";b.className="btn sm";b.textContent="Terminar";b.onclick=ev=>{ev.stopPropagation();setMeas(false);};el.appendChild(b);}
+  el.hidden=false;if(!keep)v3tip.h=setTimeout(()=>{el.hidden=true;},2600);}
+const _flash8=flash;flash=function(t){_flash8(t);if(!measPend&&t)v3tip(t);};
+function measPrev8(p){if(!T3)return;if(!T3.measP||T3.measP.parent!==T3.scene){const g=new THREE.BufferGeometry().setFromPoints([V3(0,0,0),V3(0,0,0)]);
+    T3.measP=new THREE.Line(g,new THREE.LineDashedMaterial({color:0xf08c00,dashSize:.15,gapSize:.1,depthTest:false,transparent:true}));T3.measP.renderOrder=14;T3.measP.frustumCulled=false;T3.scene.add(T3.measP);}
+  if(!p||!measA){T3.measP.visible=false;return;}const pos=T3.measP.geometry.attributes.position;pos.setXYZ(0,measA.x,measA.y,measA.z);pos.setXYZ(1,p.x,p.y,p.z);pos.needsUpdate=true;T3.measP.computeLineDistances();T3.measP.visible=true;}
+const _setMeas8=setMeas;
+setMeas=function(on){if(on){B3.measShow=true;const c=$("b3measShow");if(c)c.checked=true;if(T3&&T3.sel&&T3.sel.length)setSel([]);}
+  _setMeas8(on);measPrev8(null);if(on)v3tip("Medir: haz clic en el primer punto (piso u objeto)",true);else v3tip("Medición terminada");};
+const _pick8=pick;
+pick=function(e){const was=measPend,hadA=!!measA;_pick8(e);if(!was||!measPend)return;measPrev8(null);
+  if(measA)v3tip("Ahora haz clic en el segundo punto",true);
+  else if(hadA&&T3.meas&&T3.meas.length){const m=T3.meas[T3.meas.length-1];v3tip("Medida: "+fmtH(+V3(...m.a).distanceTo(V3(...m.b)).toFixed(2))+" m · clic para otra, o Terminar",true);}};
+const _drawMeas8=drawMeas;
+drawMeas=function(){_drawMeas8();if(!T3||!T3.measG)return;
+  T3.measG.children.slice().forEach(o=>{
+    if(o.isMesh&&o.geometry&&o.geometry.type==="SphereGeometry"){o.onBeforeRender=(r,s,cam)=>{o.scale.setScalar(Math.max(1,cam.position.distanceTo(o.position)*.008/.05));o.updateMatrixWorld();};}
+    else if(o.isSprite){const sx=o.scale.x,sy=o.scale.y;o.onBeforeRender=(r,s,cam)=>{const k=Math.max(1,cam.position.distanceTo(o.position)*.03/sy);o.scale.set(sx*k,sy*k,1);o.updateMatrixWorld();};}
+    else if(o.isLine){const p=o.geometry.attributes.position;const a=V3(p.getX(0),p.getY(0),p.getZ(0)),b=V3(p.getX(1),p.getY(1),p.getZ(1));const L=a.distanceTo(b);if(L<1e-4)return;
+      const cyl=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,6,1),new THREE.MeshBasicMaterial({color:0xf08c00,depthTest:false,transparent:true,opacity:.95}));
+      cyl.position.copy(a).add(b).multiplyScalar(.5);cyl.quaternion.setFromUnitVectors(V3(0,1,0),b.clone().sub(a).normalize());cyl.renderOrder=13;cyl.scale.set(.01,L,.01);
+      cyl.onBeforeRender=(r,s,cam)=>{const rr=Math.max(.008,cam.position.distanceTo(cyl.position)*.0018);cyl.scale.set(rr,L,rr);cyl.updateMatrixWorld();};T3.measG.add(cyl);}
+  });};
+// Truss: se acepta el clic aunque caiga unos píxeles al lado del tubo
+const _hitPiece8=hitPiece;
+hitPiece=function(e){const o=_hitPiece8(e);if(!T3)return o;
+  try{const rc=ray(e);const h0=rc.intersectObjects(T3.pieces,true).find(h=>!h.object.userData.beam);let bd=h0?h0.distance:Infinity,best=null;
+    const cam=T3.camera,H=$("v3").clientHeight||600,PX=9;
+    const wpp=d=>cam.isPerspectiveCamera?2*d*Math.tan(cam.fov*Math.PI/360)/H:((cam.top-cam.bottom)/(cam.zoom||1))/H;
+    const M=new THREE.Matrix4(),W=new THREE.Matrix4(),a=V3(0,0,0),b=V3(0,0,0),pr=V3(0,0,0),cx=V3(0,0,0);
+    T3.pieces.forEach(p=>{if(!p.visible)return;const D=DEFS[p.userData.type];if(!D||!TRUSSK.includes(D.k))return;
+      p.traverse(m=>{if(!m.isInstancedMesh||!m.visible)return;for(let i=0;i<m.count;i++){m.getMatrixAt(i,M);W.multiplyMatrices(m.matrixWorld,M);
+        a.set(0,-.5,0).applyMatrix4(W);b.set(0,.5,0).applyMatrix4(W);const r=cx.setFromMatrixColumn(W,0).length();
+        const ds=rc.ray.distanceSqToSegment(a,b,pr);const t=pr.distanceTo(rc.ray.origin);if(t>=bd)continue;const lim=r+PX*wpp(t);if(ds<=lim*lim){bd=t;best=p;}}});});
+    if(!best)return o;let q=best;while(q&&!q.userData.pid)q=q.parent;return q||best;}catch(err){return o;}};
+function initV8(){
+  const st=document.createElement("style");st.textContent="#v3tip{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:rgba(10,12,18,.92);border:1px solid var(--amber);color:#fff;padding:7px 12px;border-radius:8px;font-size:13px;z-index:6;display:flex;gap:10px;align-items:center;max-width:92%}#v3tip[hidden]{display:none}";document.head.appendChild(st);
+  let raf=0,last=null;
+  $("v3").addEventListener("pointermove",e=>{if(!measPend||!measA||!T3)return;last=e;if(raf)return;raf=requestAnimationFrame(()=>{raf=0;if(!measPend||!measA||!last)return;const p=measPoint(last);measPrev8(p);
+    if(p)v3tip("Distancia: "+fmtH(+measA.distanceTo(p).toFixed(2))+" m · clic para fijar",true);});});
+}
+initV8();
 </script>
 </body></html>
