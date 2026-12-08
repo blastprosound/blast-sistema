@@ -4561,7 +4561,7 @@ function initV10(){
    +'<div class="row"><button class="btn sm" type="button" id="mapSmart">Compactar</button><button class="btn sm" type="button" id="mapRow">En fila</button><button class="btn sm" type="button" id="mapCol">En columna</button><button class="btn sm" type="button" id="mapStage">Como en el escenario</button></div>'
    +'<div class="row"><button class="btn sm" type="button" id="mapPng">Plantilla PNG para el operador</button><button class="btn sm" type="button" id="mapCsv">Guía de slices (CSV)</button></div><p class="hint">Doble clic en una pantalla para ponerle nombre. El MP4 sale con este mismo mapa, listo para Resolume.</p>';
   $("scr3dBtn").closest(".row").after(wrap);
-  $("mapSmart").onclick=packSmart10;$("mapRow").onclick=packRow10;$("mapCol").onclick=packCol10;$("mapStage").onclick=packStage10;$("mapPng").onclick=mapPNG10;$("mapCsv").onclick=mapCSV10;
+  $("scr3dBtn").onclick=()=>screensFrom3d9();$("mapSmart").onclick=packSmart10;$("mapRow").onclick=packRow10;$("mapCol").onclick=packCol10;$("mapStage").onclick=packStage10;$("mapPng").onclick=mapPNG10;$("mapCsv").onclick=mapCSV10;
   mapEdInit10();if(S.scr&&S.scr.length&&S.scr[0].ox!=null)setTimeout(drawMapEd10,50);window.addEventListener("resize",()=>drawMapEd10());
 }
 initV10();
