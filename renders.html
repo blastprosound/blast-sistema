@@ -4511,7 +4511,7 @@ remapLED=function(){remapLED0_10();
   if(!S.stg||!Array.isArray(S.scr)||!S.scr.length||S.scr[0].ox==null||S.sizeMode!=="mod")return;
   const {x0,y1,M}=S.stg;const v=V3(0,0,0);
   T3.pieces.filter(p=>p.userData.face).forEach(p=>{const f=p.userData.face;f.updateMatrixWorld(true);f.getWorldPosition(v);
-    const cx=Math.floor((v.x-x0)/M),cy=Math.floor((y1-v.y)/M);
+    const fm=S.fmap&&S.fmap[fkey12(v)];const cx=fm?fm[0]:Math.floor((v.x-x0)/M),cy=fm?fm[1]:Math.floor((y1-v.y)/M);
     const s=S.scr.find(s=>cx>=s.sx&&cx<s.sx+s.w&&cy>=s.sy&&cy<s.sy+s.h&&scrCells10(s).includes((cy-s.sy)*s.w+(cx-s.sx)));
     const uv=f.geometry.attributes.uv,pos=f.geometry.attributes.position;
     for(let i=0;i<pos.count;i++){if(!s){uv.setXY(i,-1,-1);continue;}
@@ -4608,5 +4608,69 @@ function initV11(){
   c.addEventListener("dblclick",e=>{if(ged11)e.stopImmediatePropagation();},true);
 }
 initV11();
+/* ================= v12: pantallas del 3D contadas por módulos reales + mapa desde la máscara ================= */
+const fkey12=v=>[v.x,v.y,v.z].map(n=>Math.round(n*50)).join(",");
+screensFrom3d9=function(){
+  if(!T3||!T3.pieces){setStatus("Abre primero la pestaña Escenario 3D con las pantallas armadas.","err");return;}
+  const F=[];const q=new THREE.Quaternion();
+  T3.pieces.filter(p=>p.userData.face).forEach(p=>{const f=p.userData.face;f.updateMatrixWorld(true);const c=f.getWorldPosition(V3(0,0,0));f.getWorldQuaternion(q);
+    F.push({c,r:V3(1,0,0).applyQuaternion(q),u:V3(0,1,0).applyQuaternion(q),key:fkey12(c)});});
+  if(!F.length){setStatus("No hay módulos LED en el Escenario 3D.","err");return;}
+  const n=F.length,adj=F.map(()=>[]);
+  for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const d=F[i].c.distanceTo(F[j].c);if(d>.4&&d<.6){adj[i].push(j);adj[j].push(i);}}
+  // cada grupo de módulos pegados = una pantalla, con su propia cuadrícula (sirve para pantallas giradas o curvas)
+  const g=new Array(n).fill(null),comps=[];let dup=0;
+  for(let i=0;i<n;i++){if(g[i])continue;g[i]=[0,0];const st=[i],comp=[i];
+    while(st.length){const m=st.pop();adj[m].forEach(k=>{if(g[k])return;const d=F[k].c.clone().sub(F[m].c);const dx=Math.round(d.dot(F[m].r)/.5),dy=Math.round(d.dot(F[m].u)/.5);
+      if(Math.abs(dx)+Math.abs(dy)!==1)return;g[k]=[g[m][0]+dx,g[m][1]+dy];st.push(k);comp.push(k);});}
+    comps.push(comp);}
+  F.forEach((f,i)=>{if(!g[i]){g[i]=[0,0];comps.push([i]);}});
+  const left=Math.min(...F.map(f=>f.c.x)),top=Math.max(...F.map(f=>f.c.y));
+  const placed=new Set(),fmap={},scr=[];
+  comps.map(comp=>{const xs=comp.map(i=>g[i][0]),ys=comp.map(i=>g[i][1]);const mnx=Math.min(...xs),mxy=Math.max(...ys);const w=Math.max(...xs)-mnx+1,h=mxy-Math.min(...ys)+1;
+      const loc=comp.map(i=>[g[i][0]-mnx,mxy-g[i][1]]);const seen=new Set();const cells=[];loc.forEach(([x,y])=>{const k=y*w+x;if(seen.has(k))dup++;else{seen.add(k);cells.push(k);}});
+      const cx=Math.round((Math.min(...comp.map(i=>F[i].c.x))-left)/.5),cy=Math.round((top-Math.max(...comp.map(i=>F[i].c.y)))/.5);
+      return {comp,loc,w,h,cells:cells.sort((a,b)=>a-b),cx,cy};})
+    .sort((a,b)=>a.cx-b.cx||a.cy-b.cy)
+    .forEach(o=>{let sx=Math.max(0,o.cx),sy=Math.max(0,o.cy);const fits=()=>o.cells.every(k=>!placed.has((sx+k%o.w)+","+(sy+Math.floor(k/o.w))));while(!fits())sx++;
+      o.cells.forEach(k=>placed.add((sx+k%o.w)+","+(sy+Math.floor(k/o.w))));o.comp.forEach((i,j)=>{fmap[F[i].key]=[sx+o.loc[j][0],sy+o.loc[j][1]];});
+      scr.push({sx,sy,w:o.w,h:o.h,cells:o.cells.length===o.w*o.h?null:o.cells});});
+  const old=S.scr||[];
+  if(S.grpManual&&old.length&&S.fmap){const ok=Object.keys(fmap).length===Object.keys(S.fmap).length&&Object.keys(fmap).every(k=>S.fmap[k]);
+    if(ok){S.stg={x0:0,y1:0,M:.5};applyLayout10();setStatus(`Se mantuvieron tus grupos (${n} módulos). Para cambiarlos usa “Editar grupos de pantallas”.`,"ok");return;}S.grpManual=0;}
+  scr.forEach((s,i)=>{const o=old.find(o=>o.sx===s.sx&&o.sy===s.sy&&o.w===s.w&&o.h===s.h);s.name=o&&o.name?o.name:"Pantalla "+(i+1);if(o&&o.ox!=null){s.ox=o.ox;s.oy=o.oy;}else{s.ox=s.sx;s.oy=s.sy;}});
+  const px=+B3.pitch||S.mw;S.mw=S.mh=px;S.stg={x0:0,y1:0,M:.5};S.fmap=fmap;S.scr=scr;
+  if(scr.some((a,i)=>scr.some((b,j)=>j>i&&overlap10(a,b))))scr.forEach(s=>{s.ox=s.sx;s.oy=s.sy;});
+  applyLayout10();
+  const tot=scr.reduce((a,s)=>a+scrCells10(s).length,0);
+  setStatus(`Listo: ${scr.length} pantalla${scr.length>1?"s":""} · ${tot} módulos en el mapa (${n} en el 3D)`+(dup?` · Ojo: ${dup} módulo(s) encimados en el 3D, revísalos.`:"")+". Arrastra cada pantalla para acomodarla.",dup?"err":"ok");};
+// mapa armado a mano desde la cuadrícula de módulos (si cambias columnas, filas o apagas módulos)
+function scrFromMask12(reset){if(S.sizeMode!=="mod")return;const cols=S.cols,rows=S.rows,off=new Set(S.off);const old=reset?[]:(S.scr||[]);
+  const on=new Set();for(let i=0;i<cols*rows;i++)if(!off.has(i))on.add(i);
+  // cada pantalla conserva sus módulos que siguen encendidos; un módulo nuevo pegado a una pantalla se suma a ella; los sueltos forman pantallas nuevas
+  const G=old.map(o=>({o,set:new Set(scrCells10(o).map(k=>(o.oy+Math.floor(k/o.w))*cols+(o.ox+k%o.w)).filter(i=>on.has(i)))}));
+  const used=new Set();G.forEach(g=>g.set.forEach(i=>used.add(i)));
+  let rest=[...on].filter(i=>!used.has(i)),grew=true;
+  while(grew&&rest.length){grew=false;rest=rest.filter(i=>{const x=i%cols,y=Math.floor(i/cols);const nb=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>{const nx=x+dx,ny=y+dy;return nx<0||ny<0||nx>=cols||ny>=rows?-1:ny*cols+nx;});
+    const g=G.find(g=>nb.some(k=>g.set.has(k)));if(g){g.set.add(i);grew=true;return false;}return true;});}
+  const rs=new Set(rest);rest.forEach(i=>{if(!rs.has(i))return;const st=[i],set=new Set([i]);rs.delete(i);
+    while(st.length){const c=st.pop();const x=c%cols,y=Math.floor(c/cols);[[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=cols||ny>=rows)return;const k=ny*cols+nx;if(rs.has(k)){rs.delete(k);set.add(k);st.push(k);}});}
+    G.push({o:null,set});});
+  let changed=false;const scr=[];
+  G.forEach(g=>{if(!g.set.size){changed=true;return;}const a=[...g.set];const xs=a.map(c=>c%cols),ys=a.map(c=>Math.floor(c/cols));const x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x+1,h=Math.max(...ys)-y+1;
+    const cells=a.map(c=>(Math.floor(c/cols)-y)*w+(c%cols-x)).sort((p,q)=>p-q);const cl=cells.length===w*h?null:cells;const o=g.o;
+    if(!o){changed=true;scr.push({sx:x,sy:y,ox:x,oy:y,x,y,w,h,cells:cl,name:"Pantalla "+(old.length+scr.length+1)});return;}
+    if(x!==o.ox||y!==o.oy||w!==o.w||h!==o.h||JSON.stringify(cl)!==JSON.stringify(o.cells||null))changed=true;
+    scr.push(Object.assign({},o,{sx:o.sx+(x-o.ox),sy:o.sy+(y-o.oy),ox:x,oy:y,x,y,w,h,cells:cl}));});
+  if(!changed&&!reset)return;
+  S.scr=scr;if(reset){S.stg=null;S.fmap=null;S.grpManual=0;}save();if(T3)T3.ledDirty=true;lgRender9();drawMapEd10();
+  setStatus(`Mapa actualizado: ${scr.length} pantalla${scr.length===1?"":"s"}, ${on.size} módulos.`,"ok");}
+function initV12(){
+  $("mask").addEventListener("pointerup",()=>setTimeout(()=>scrFromMask12(false),0));
+  ["cols","rows"].forEach(k=>$(k).addEventListener("change",()=>setTimeout(()=>scrFromMask12(true),0)));
+  ["mw","mh"].forEach(k=>$(k).addEventListener("input",()=>drawMapEd10()));
+  $("maskReset").addEventListener("click",()=>setTimeout(()=>scrFromMask12(false),0));
+}
+initV12();
 </script>
 </body></html>
