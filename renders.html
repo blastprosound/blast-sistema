@@ -686,6 +686,68 @@ void main(){T=uPhase*TAU;
   o=vec4(clamp(col,0.,1.),1.);}`;
 
 const STYLES = [
+ {id:"aurora", name:"Aurora líquida", paint:1, trend:1, pal:"Lavanda aesthetic", src:`
+vec3 S(vec2 uv){vec2 p=uv*uScale*.6;vec3 col=vec3(0);float ws=0.;float ar=uRes.x/uRes.y;
+  for(int i=0;i<6;i++){if(i>=uN)break;float fi=float(i);
+    vec2 c=vec2(sin(fi*2.3+uSeed)*.5*ar,cos(fi*1.7+uSeed)*.6)+.5*vec2(cos(T*uCycles+fi*1.3)*ar*.5,sin(T*uCycles+fi*2.1));
+    float d=length(p-c);float w=exp(-d*d*(1.2+uDetail*2.5));col+=uC[i]*w;ws+=w;}
+  col=mix(uBg,col/max(ws,1e-3),clamp(ws*1.3,0.,1.));
+  col*=.93+.14*sf(p*1.4+lo(.3));return col;}`},
+ {id:"silk", name:"Seda", paint:1, trend:1, pal:"Champagne", src:`
+vec3 S(vec2 uv){vec2 p=uv*uScale;float f=field(p*.6);
+  float b=sin((p.y*1.6+f*3.+p.x*.35)*(2.+uDetail*3.)+T*uCycles);
+  float t=.5+.5*b;vec3 col=grad(clamp(t*.75+f*.35,0.,1.));
+  col+=vec3(1)*pow(max(b,0.),14.)*.35*uGlow;return col;}`},
+ {id:"marble", name:"Mármol", paint:1, trend:1, pal:"Perla", src:`
+vec3 S(vec2 uv){vec2 p=uv*uScale*.7;float f=fbm(p*1.5+lo(.25));
+  float v=abs(sin((p.x+p.y*.5+f*3.2)*3.));v=pow(v,.22+uDetail*.5);
+  vec3 col=mix(grad(1.),grad(f*.5),1.-v);col+=grad(0.)*pow(1.-v,10.)*.25*uGlow;return col;}`},
+ {id:"deco", name:"Art déco dorado", trend:1, pal:"Negro y oro", src:`
+vec3 S(vec2 uv){vec2 p=uv*uScale;float n=floor(uSym)+4.;
+  vec2 q=vec2(abs(p.x),p.y+1.15);float a=atan(q.x,q.y);float r=length(q);
+  float rays=abs(fract(a*n/PI)-.5);float l1=smoothstep(.035,0.,rays/max(r,.2)*.25)*step(.6,r);
+  float arcs=abs(fract(r*2.2-uPhase*max(1.,floor(uCycles)))-.5);float l2=smoothstep(.035,0.,arcs)*step(r,2.4);
+  float sh=.5+.5*sin(a*8.-T*uCycles+r*3.);
+  return grad(sh)*(l1*.7+l2)*(.5+.8*uGlow*sh);}`},
+ {id:"lines", name:"Líneas de luz", trend:1, pal:"Corporativo azul", src:`
+vec3 S(vec2 uv){vec3 col=vec3(0);int n=int(3.+uSym*.7);
+  for(int i=0;i<16;i++){if(i>=n)break;float fi=float(i),fn=float(n);
+    float y=sin(uv.x*(1.1+.35*fi/fn)*uScale+T*uCycles+fi*.45)*(.32+.22*sin(fi*1.7+uSeed))+(fi/fn-.5)*.5;
+    float d=abs(uv.y-y);col+=pal(fi/fn)*(.003+.008*uDetail)/max(d,.0025)*uGlow*.7;}
+  return col;}`},
+ {id:"bokeh", name:"Bokeh elegante", trend:1, pal:"Champagne", src:`
+vec3 S(vec2 uv){vec3 col=vec3(0);vec2 p=uv*uScale;float k=max(1.,floor(uCycles));
+  for(int i=0;i<3;i++){float fi=float(i);float sc=2.2+fi*1.4;
+    vec2 g=p*sc+vec2(fi*3.7,-uPhase*k*2.);vec2 id=floor(g),f=fract(g)-.5;
+    float h=h21(id+fi*7.+uSeed);if(h<.45)continue;
+    vec2 o2=(h22(id+fi)-.5)*.4;float r=.12+.1*h;float d=length(f-o2);
+    float a=smoothstep(r,r*(.55-.35*uDetail),d)*(.35+.5*h)/(1.+fi*.5);
+    col+=pal(h*1.7+fi*.3)*a*uGlow;}
+  return col;}`},
+ {id:"topo", name:"Topográfico", paint:1, trend:1, pal:"Monocromo", src:`
+vec3 S(vec2 uv){float f=field(uv*.8);float n=5.+uSym*1.2;float v=f*n;
+  float l=abs(fract(v)-.5);float w=fwidth(v)*(1.2+uDetail*1.5);
+  float line=1.-smoothstep(.5-w,.5,.5-l);
+  vec3 col=mix(uBg,grad(f),.12);return mix(col,grad(fract(f*2.+uPhase)),line*.9);}`},
+ {id:"corpgrid", name:"Cuadrícula corporativa", trend:1, pal:"Corporativo azul", src:`
+vec3 S(vec2 uv){vec2 p=uv*uScale*(2.5+uSym*.35);vec2 fp=fract(p)-.5;vec2 g=.5-abs(fp);
+  float w=fwidth(p.x)*1.3;float grid=smoothstep(w,0.,min(g.x,g.y));
+  vec2 id=floor(p);float h=h21(id+uSeed);float pulse=pow(.5+.5*sin(T*uCycles+h*TAU),10.);
+  float dots=smoothstep(.09,.0,length(fp))*(.2+.8*pulse);
+  float sw=exp(-pow(fract(p.x*.06-uPhase*max(1.,floor(uCycles)))-.5,2.)*70.);
+  return grad(.25)*grid*.22+grad(h)*dots*uGlow*1.4+grad(.95)*grid*sw*.9;}`},
+ {id:"diag", name:"Bandas diagonales", paint:1, trend:1, pal:"Vino", src:`
+vec3 S(vec2 uv){vec2 p=rot(.55)*uv*uScale;float k=max(1.,floor(uCycles));
+  float s=fract(p.x*(.5+uSym*.08)-uPhase*k);
+  float band=smoothstep(0.,.02+.12*uDetail,s)*smoothstep(1.,.55,s);
+  vec3 col=mix(uBg,grad(s),band*.88);col+=grad(1.)*pow(s,30.)*.4*uGlow;return col;}`},
+ {id:"iris", name:"Holográfico iridiscente", paint:1, trend:1, pal:"Lavanda aesthetic", src:`
+vec3 S(vec2 uv){float f=field(uv*.7);float t=f*2.+uv.x*.12+uPhase*max(1.,floor(uCycles));
+  vec3 col=pal(t);col=mix(col,vec3(1),.22*pow(.5+.5*sin(f*22.+T),6.)*uGlow);return col;}`},
+ {id:"grainy", name:"Degradado con grano", paint:1, trend:1, pal:"Durazno pastel", src:`
+vec3 S(vec2 uv){vec2 p=uv*uScale*.5;float a=T*uCycles;
+  float t=.5+.5*sin(p.x*1.3+sin(p.y*1.7+a)*.9+a)*cos(p.y*1.1-sin(p.x+a*.5)*.7);
+  t=mix(t,sf(p*2.+lo(.4)),.25+.3*uDetail);return grad(t);}`},
  {id:"glass", name:"Vidrio estriado", paint:1, isNew:1, src:`
 vec3 S(vec2 uv){float w=2./(6.+floor(uSym)*5.);
   float cx=floor(uv.x/w),fx=fract(uv.x/w);
@@ -1016,6 +1078,16 @@ vec3 S(vec2 uv){vec2 p=uv/uScale;float per=2.2;p.x=mod(p.x+per*.5,per)-per*.5;
 
 /* paletas: bg = fondo, c = degradado en orden */
 const PALETTES = [
+  {n:"Champagne", bg:"#0b0906", c:["#3a2c1a","#b8925a","#e9d3a6","#fff7e8"]},
+  {n:"Negro y oro", bg:"#000000", c:["#6b4e16","#d4af37","#f9e7a6"]},
+  {n:"Corporativo azul", bg:"#020a1a", c:["#0a2a66","#1f6feb","#7cc4ff","#e6f2ff"]},
+  {n:"Perla", bg:"#f4f1ec", c:["#cfc6b6","#e8dfd0","#ffffff","#b9b1a4"]},
+  {n:"Esmeralda lujo", bg:"#02110c", c:["#064e3b","#10b981","#d4af37"]},
+  {n:"Lavanda aesthetic", bg:"#120f1f", c:["#4c3a8a","#a78bfa","#f0abfc","#fde68a"]},
+  {n:"Durazno pastel", bg:"#fff4ec", c:["#ffb4a2","#e5989b","#b5838d","#6d6875"]},
+  {n:"Monocromo", bg:"#050505", c:["#2b2b2b","#8a8a8a","#f5f5f5"]},
+  {n:"Vino", bg:"#12040a", c:["#4a0d1f","#9d1c3f","#e8a0a8","#fff1e6"]},
+  {n:"Océano", bg:"#011318", c:["#003c4d","#0a9396","#94d2bd","#e9d8a6"]},
   {n:"Vidrio fuego", bg:"#1a0509", c:["#3a0716","#b3123a","#ff5a3c","#ffc078"]},
   {n:"Vidrio hielo", bg:"#050a1c", c:["#0a1240","#1d4fd8","#3fd0e0","#c8f6ff"]},
   {n:"Lámpara", bg:"#3d0606", c:["#5c0a08","#e8250f","#ff9a1a","#ffe35a"]},
@@ -1264,8 +1336,9 @@ function renderRecipes(){
 
 function init(){
   if(!gl){$("screen").innerHTML='<p class="hint" style="padding:30px">Este navegador no soporta WebGL2. Usa Chrome, Edge o Safari actualizado.</p>';}
-  let artLbl=false;
-  STYLES.forEach(s=>{if(s.art&&!artLbl){artLbl=true;const l=document.createElement("p");l.className="sub";l.style.gridColumn="1/-1";l.style.margin="6px 0 0";l.textContent="Arte abstracto (al elegir uno se carga su paleta; puedes cambiarla)";$("styles").appendChild(l);}
+  let artLbl=false,trLbl=false,clLbl=false;
+  const lbl9=t=>{const l=document.createElement("p");l.className="sub";l.style.gridColumn="1/-1";l.style.margin="6px 0 0";l.textContent=t;$("styles").appendChild(l);};
+  STYLES.forEach(s=>{if(s.trend&&!trLbl){trLbl=true;lbl9("En tendencia · aesthetic, elegantes y corporativos (cargan su paleta; puedes cambiarla)");}if(!s.trend&&!s.art&&!clLbl&&trLbl){clLbl=true;lbl9("Clásicos de show");}if(s.art&&!artLbl){artLbl=true;const l=document.createElement("p");l.className="sub";l.style.gridColumn="1/-1";l.style.margin="6px 0 0";l.textContent="Arte abstracto (al elegir uno se carga su paleta; puedes cambiarla)";$("styles").appendChild(l);}
     const b=document.createElement("button");b.type="button";b.className="sbtn"+(s.isNew?" new":"");b.dataset.id=s.id;b.textContent=s.name;
     b.onclick=()=>{S.style=s.id;if(s.pal){const pp=PALETTES.find(x=>x.n===s.pal);if(pp){S.c=[...pp.c];S.bg=pp.bg;}}save();syncUI()};$("styles").appendChild(b)});
   PALETTES.forEach((p,i)=>{const b=document.createElement("button");b.type="button";b.className="pal";b.dataset.i=i;
@@ -4395,5 +4468,102 @@ function initV9(){
   renderLibs();
 }
 initV9();
+/* ================= v10: mapa de pantallas (pixel map) para Resolume ================= */
+// Cada pantalla = módulos pegados en el escenario. Se acomodan libres en el lienzo de salida.
+function scrCells10(s){return s.cells||Array.from({length:s.w*s.h},(_,i)=>i);}
+function applyLayout10(silent){
+  const L=S.scr||[];if(!L.length)return;
+  const mx=Math.min(...L.map(s=>s.ox)),my=Math.min(...L.map(s=>s.oy));L.forEach(s=>{s.ox-=mx;s.oy-=my;s.x=s.ox;s.y=s.oy;});
+  const cols=Math.max(...L.map(s=>s.ox+s.w)),rows=Math.max(...L.map(s=>s.oy+s.h));
+  const on=new Set();L.forEach(s=>scrCells10(s).forEach(c=>{const x=s.ox+c%s.w,y=s.oy+Math.floor(c/s.w);on.add(y*cols+x);}));
+  const off=[];for(let i=0;i<cols*rows;i++)if(!on.has(i))off.push(i);
+  Object.assign(S,{sizeMode:"mod",cols,rows,off});save();syncUI();layoutChanged();if(T3)T3.ledDirty=true;lgRender9();drawMapEd10();}
+function overlap10(a,b){const A=new Set(scrCells10(a).map(c=>(a.ox+c%a.w)+","+(a.oy+Math.floor(c/a.w))));return scrCells10(b).some(c=>A.has((b.ox+c%b.w)+","+(b.oy+Math.floor(c/b.w))));}
+function packRow10(){let x=0;(S.scr||[]).forEach(s=>{s.ox=x;s.oy=0;x+=s.w;});applyLayout10();}
+function packCol10(){let y=0;(S.scr||[]).forEach(s=>{s.ox=0;s.oy=y;y+=s.h;});applyLayout10();}
+function packStage10(){(S.scr||[]).forEach(s=>{s.ox=s.sx;s.oy=s.sy;});applyLayout10();}
+function packSmart10(){ // ordena de mayor a menor y llena filas del ancho de la pantalla más ancha
+  const L=(S.scr||[]).slice().sort((a,b)=>b.w*b.h-a.w*a.h);if(!L.length)return;const W=Math.max(...L.map(s=>s.w));
+  const occ=new Set();const free=(s,x,y)=>scrCells10(s).every(c=>!occ.has((x+c%s.w)+","+(y+Math.floor(c/s.w))));
+  L.forEach(s=>{let placed=false;for(let y=0;y<200&&!placed;y++)for(let x=0;x+s.w<=Math.max(W,s.w)&&!placed;x++)if(free(s,x,y)){s.ox=x;s.oy=y;placed=true;}
+    scrCells10(s).forEach(c=>occ.add((s.ox+c%s.w)+","+(s.oy+Math.floor(c/s.w))));});applyLayout10();}
+screensFrom3d9=function(){
+  if(!T3||!T3.pieces){setStatus("Abre primero la pestaña Escenario 3D con las pantallas armadas.","err");return;}
+  const faces=T3.pieces.filter(p=>p.userData.face).map(p=>p.userData.face);if(!faces.length){setStatus("No hay módulos LED en el Escenario 3D.","err");return;}
+  S.stg=null;remapLED0_10();const B=T3.ledBox;const x0=B.cx-B.w/2,y1=B.cy+B.h/2,M=.5;const cols=Math.max(1,Math.round(B.w/M)),rows=Math.max(1,Math.round(B.h/M));
+  const on=new Set();const v=V3(0,0,0);faces.forEach(f=>{f.updateMatrixWorld(true);f.getWorldPosition(v);on.add(Math.min(rows-1,Math.max(0,Math.floor((y1-v.y)/M)))*cols+Math.min(cols-1,Math.max(0,Math.floor((v.x-x0)/M))));});
+  const seen=new Set(),scr=[];on.forEach(i=>{if(seen.has(i))return;const st=[i],comp=[i];seen.add(i);
+    while(st.length){const c=st.pop();const x=c%cols,y=Math.floor(c/cols);[[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=cols||ny>=rows)return;const n=ny*cols+nx;if(on.has(n)&&!seen.has(n)){seen.add(n);st.push(n);comp.push(n);}});}
+    const xs=comp.map(c=>c%cols),ys=comp.map(c=>Math.floor(c/cols));const sx=Math.min(...xs),sy=Math.min(...ys),w=Math.max(...xs)-sx+1,h=Math.max(...ys)-sy+1;
+    const cells=comp.map(c=>(Math.floor(c/cols)-sy)*w+(c%cols-sx)).sort((a,b)=>a-b);scr.push({sx,sy,w,h,cells:cells.length===w*h?null:cells});});
+  scr.sort((a,b)=>a.sx-b.sx||a.sy-b.sy);
+  const old=S.scr||[];scr.forEach((s,i)=>{const o=old.find(o=>o.sx===s.sx&&o.sy===s.sy&&o.w===s.w&&o.h===s.h);s.name=o&&o.name?o.name:"Pantalla "+(i+1);
+    if(o&&o.ox!=null){s.ox=o.ox;s.oy=o.oy;}else{s.ox=s.sx;s.oy=s.sy;}});
+  const px=+B3.pitch||S.mw;S.mw=S.mh=px;S.stg={x0,y1,M};S.scr=scr;
+  if(!old.length||scr.some(s=>s.ox==null))packStage10();else applyLayout10();
+  if(scr.some((a,i)=>scr.some((b,j)=>j>i&&overlap10(a,b))))packStage10();
+  setStatus(`Listo: ${scr.length} pantalla${scr.length>1?"s":""} (${on.size} módulos). Arrastra cada pantalla en el mapa de salida para acomodarla como la quieras para Resolume.`,"ok");};
+// 3D: cada módulo toma su parte del lienzo según dónde quedó su pantalla en el mapa
+const remapLED0_10=remapLED;
+remapLED=function(){remapLED0_10();
+  if(!S.stg||!Array.isArray(S.scr)||!S.scr.length||S.scr[0].ox==null||S.sizeMode!=="mod")return;
+  const {x0,y1,M}=S.stg;const v=V3(0,0,0);
+  T3.pieces.filter(p=>p.userData.face).forEach(p=>{const f=p.userData.face;f.updateMatrixWorld(true);f.getWorldPosition(v);
+    const cx=Math.floor((v.x-x0)/M),cy=Math.floor((y1-v.y)/M);
+    const s=S.scr.find(s=>cx>=s.sx&&cx<s.sx+s.w&&cy>=s.sy&&cy<s.sy+s.h&&scrCells10(s).includes((cy-s.sy)*s.w+(cx-s.sx)));
+    const uv=f.geometry.attributes.uv,pos=f.geometry.attributes.position;
+    for(let i=0;i<pos.count;i++){if(!s){uv.setXY(i,-1,-1);continue;}
+      const ox=s.ox+cx-s.sx,oy=s.oy+cy-s.sy;const lx=pos.getX(i)/.494,ly=pos.getY(i)/.494;
+      uv.setXY(i,(ox+.5+lx)/S.cols,1-(oy+.5-ly)/S.rows);}
+    uv.needsUpdate=true;});};
+// editor del mapa
+let med10=null;const SCOL10=["#43bded","#ea5ff2","#f4a93d","#3dca6e","#8b7cf6","#ff6b6b","#ffd43b","#20c997"];
+function drawMapEd10(){const c=$("mapEd");if(!c)return;const box=$("mapWrap");const L=S.scr||[];box.hidden=!L.length;if(!L.length)return;
+  const cols=Math.max(S.cols,...L.map(s=>s.ox+s.w))+4,rows=Math.max(S.rows,...L.map(s=>s.oy+s.h))+3;
+  const W=c.clientWidth||340,cell=Math.max(4,Math.min(28,W/cols)),H=Math.round(rows*cell);const dpr=window.devicePixelRatio||1;
+  c.width=W*dpr;c.height=H*dpr;c.style.height=H+"px";const g=c.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);
+  g.fillStyle="#0b0d12";g.fillRect(0,0,W,H);g.strokeStyle="#1d2230";g.lineWidth=1;
+  for(let x=0;x<=cols;x++){g.beginPath();g.moveTo(x*cell+.5,0);g.lineTo(x*cell+.5,H);g.stroke();}for(let y=0;y<=rows;y++){g.beginPath();g.moveTo(0,y*cell+.5);g.lineTo(W,y*cell+.5);g.stroke();}
+  g.strokeStyle="#ffffff55";g.setLineDash([4,3]);g.strokeRect(.5,.5,S.cols*cell,S.rows*cell);g.setLineDash([]);
+  L.forEach((s,i)=>{const col=SCOL10[i%SCOL10.length];const bad=med10&&med10.s===s&&med10.bad;g.fillStyle=bad?"#e05555":col;g.globalAlpha=med10&&med10.s===s?.95:.8;
+    scrCells10(s).forEach(k=>g.fillRect((s.ox+k%s.w)*cell+1,(s.oy+Math.floor(k/s.w))*cell+1,cell-1,cell-1));g.globalAlpha=1;
+    g.fillStyle="#000";g.font=`600 ${Math.max(9,Math.min(13,cell*.6))}px Archivo,Arial`;g.textBaseline="top";
+    const t=`${s.name} · ${s.w*S.mw}×${s.h*S.mh}`;g.fillText(t,s.ox*cell+4,s.oy*cell+3,s.w*cell-6);});
+  $("mapInfo").textContent=`Lienzo de salida: ${S.cols*S.mw} × ${S.rows*S.mh} px (${S.cols}×${S.rows} módulos de ${S.mw} px). Arrastra las pantallas; las que se tocan en el escenario se mueven juntas.`;
+  c._cell=cell;}
+function mapEdInit10(){const c=$("mapEd");const pt=e=>{const r=c.getBoundingClientRect();return {x:(e.clientX-r.left)/c._cell,y:(e.clientY-r.top)/c._cell};};
+  const hit=p=>(S.scr||[]).slice().reverse().find(s=>p.x>=s.ox&&p.x<s.ox+s.w&&p.y>=s.oy&&p.y<s.oy+s.h&&scrCells10(s).includes(Math.floor(p.y-s.oy)*s.w+Math.floor(p.x-s.ox)));
+  c.addEventListener("pointerdown",e=>{const p=pt(e);const s=hit(p);if(!s)return;c.setPointerCapture(e.pointerId);med10={s,dx:p.x-s.ox,dy:p.y-s.oy,o:[s.ox,s.oy],bad:false};});
+  c.addEventListener("pointermove",e=>{const p=pt(e);if(!med10){c.style.cursor=hit(p)?"grab":"";return;}const s=med10.s;
+    s.ox=Math.max(0,Math.round(p.x-med10.dx));s.oy=Math.max(0,Math.round(p.y-med10.dy));med10.bad=S.scr.some(o=>o!==s&&overlap10(o,s));drawMapEd10();});
+  const end=()=>{if(!med10)return;const s=med10.s;if(med10.bad){s.ox=med10.o[0];s.oy=med10.o[1];setStatus("Ahí se encima con otra pantalla. Volvió a su lugar.","err");}med10=null;applyLayout10();};
+  c.addEventListener("pointerup",end);c.addEventListener("pointercancel",end);
+  c.addEventListener("dblclick",e=>{const s=hit(pt(e));if(!s)return;const n=prompt("Nombre de la pantalla",s.name);if(n&&n.trim()){s.name=n.trim();save();drawMapEd10();lgRender9();}});}
+// archivos para el operador
+function dl10(name,blob){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);}
+function mapPNG10(){const L=S.scr||[];if(!L.length)return;const W=S.cols*S.mw,H=S.rows*S.mh;const c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");
+  g.fillStyle="#000";g.fillRect(0,0,W,H);
+  L.forEach((s,i)=>{const col=SCOL10[i%SCOL10.length];scrCells10(s).forEach(k=>{const x=(s.ox+k%s.w)*S.mw,y=(s.oy+Math.floor(k/s.w))*S.mh;g.fillStyle=col;g.globalAlpha=(((k%s.w)+Math.floor(k/s.w))%2)?.55:.75;g.fillRect(x,y,S.mw,S.mh);
+      g.globalAlpha=1;g.strokeStyle="#000";g.lineWidth=2;g.strokeRect(x+1,y+1,S.mw-2,S.mh-2);});
+    const X=s.ox*S.mw,Y=s.oy*S.mh,w=s.w*S.mw,h=s.h*S.mh;g.strokeStyle="#fff";g.lineWidth=4;g.strokeRect(X+2,Y+2,w-4,h-4);
+    g.beginPath();g.moveTo(X,Y);g.lineTo(X+w,Y+h);g.moveTo(X+w,Y);g.lineTo(X,Y+h);g.lineWidth=2;g.strokeStyle="#ffffff88";g.stroke();
+    g.beginPath();g.arc(X+w/2,Y+h/2,Math.min(w,h)*.38,0,TAU);g.strokeStyle="#fff";g.stroke();
+    const fs=Math.max(14,Math.min(w,h)*.12);g.font=`700 ${fs}px Arial`;g.textAlign="center";g.textBaseline="middle";g.fillStyle="#000";g.fillRect(X+w/2-Math.min(w*.45,fs*8),Y+h/2-fs*1.3,Math.min(w*.9,fs*16),fs*2.6);
+    g.fillStyle="#fff";g.fillText(s.name,X+w/2,Y+h/2-fs*.55,w*.85);g.font=`400 ${fs*.6}px Arial`;g.fillText(`${w}×${h} px · X ${X} · Y ${Y}`,X+w/2,Y+h/2+fs*.6,w*.85);});
+  c.toBlob(b=>dl10("BLAST pixel map "+W+"x"+H+".png",b),"image/png");}
+function mapCSV10(){const L=S.scr||[];if(!L.length)return;const rows=[["Pantalla","X (px)","Y (px)","Ancho (px)","Alto (px)","Módulos","Módulo px"]];
+  L.forEach(s=>rows.push([s.name,s.ox*S.mw,s.oy*S.mh,s.w*S.mw,s.h*S.mh,`${s.w}x${s.h}${s.cells?" (irregular)":""}`,`${S.mw}x${S.mh}`]));
+  const txt="Composición en Resolume: "+(S.cols*S.mw)+" x "+(S.rows*S.mh)+" px\nEn Advanced Output crea un slice por pantalla con estas medidas (Input Selection) y mándalo a la salida de esa pantalla.\n\n"+rows.map(r=>r.join(";")).join("\n");
+  dl10("BLAST pixel map - guia Resolume.csv",new Blob(["﻿"+txt],{type:"text/csv"}));}
+function initV10(){
+  const wrap=document.createElement("div");wrap.id="mapWrap";wrap.hidden=true;
+  wrap.innerHTML='<p class="sub" style="margin-top:10px">Mapa de salida para Resolume (pixel map)</p><canvas id="mapEd" style="width:100%;border-radius:6px;touch-action:none"></canvas><p class="hint" id="mapInfo"></p>'
+   +'<div class="row"><button class="btn sm" type="button" id="mapSmart">Compactar</button><button class="btn sm" type="button" id="mapRow">En fila</button><button class="btn sm" type="button" id="mapCol">En columna</button><button class="btn sm" type="button" id="mapStage">Como en el escenario</button></div>'
+   +'<div class="row"><button class="btn sm" type="button" id="mapPng">Plantilla PNG para el operador</button><button class="btn sm" type="button" id="mapCsv">Guía de slices (CSV)</button></div><p class="hint">Doble clic en una pantalla para ponerle nombre. El MP4 sale con este mismo mapa, listo para Resolume.</p>';
+  $("scr3dBtn").closest(".row").after(wrap);
+  $("mapSmart").onclick=packSmart10;$("mapRow").onclick=packRow10;$("mapCol").onclick=packCol10;$("mapStage").onclick=packStage10;$("mapPng").onclick=mapPNG10;$("mapCsv").onclick=mapCSV10;
+  mapEdInit10();if(S.scr&&S.scr.length&&S.scr[0].ox!=null)setTimeout(drawMapEd10,50);window.addEventListener("resize",()=>drawMapEd10());
+}
+initV10();
 </script>
 </body></html>
