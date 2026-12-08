@@ -4497,7 +4497,9 @@ screensFrom3d9=function(){
     const xs=comp.map(c=>c%cols),ys=comp.map(c=>Math.floor(c/cols));const sx=Math.min(...xs),sy=Math.min(...ys),w=Math.max(...xs)-sx+1,h=Math.max(...ys)-sy+1;
     const cells=comp.map(c=>(Math.floor(c/cols)-sy)*w+(c%cols-sx)).sort((a,b)=>a-b);scr.push({sx,sy,w,h,cells:cells.length===w*h?null:cells});});
   scr.sort((a,b)=>a.sx-b.sx||a.sy-b.sy);
-  const old=S.scr||[];scr.forEach((s,i)=>{const o=old.find(o=>o.sx===s.sx&&o.sy===s.sy&&o.w===s.w&&o.h===s.h);s.name=o&&o.name?o.name:"Pantalla "+(i+1);
+  const old=S.scr||[];
+  if(S.grpManual&&old.length){const oc=new Set();old.forEach(s=>scrCells10(s).forEach(k=>oc.add((s.sy+Math.floor(k/s.w))*cols+(s.sx+k%s.w))));
+    if(oc.size===on.size&&[...on].every(i=>oc.has(i))){S.stg={x0,y1,M};applyLayout10();setStatus("Se mantuvieron tus grupos de pantallas. Para cambiarlos usa “Editar grupos de pantallas”.","ok");return;}S.grpManual=0;}scr.forEach((s,i)=>{const o=old.find(o=>o.sx===s.sx&&o.sy===s.sy&&o.w===s.w&&o.h===s.h);s.name=o&&o.name?o.name:"Pantalla "+(i+1);
     if(o&&o.ox!=null){s.ox=o.ox;s.oy=o.oy;}else{s.ox=s.sx;s.oy=s.sy;}});
   const px=+B3.pitch||S.mw;S.mw=S.mh=px;S.stg={x0,y1,M};S.scr=scr;
   if(!old.length||scr.some(s=>s.ox==null))packStage10();else applyLayout10();
@@ -4565,5 +4567,46 @@ function initV10(){
   mapEdInit10();if(S.scr&&S.scr.length&&S.scr[0].ox!=null)setTimeout(drawMapEd10,50);window.addEventListener("resize",()=>drawMapEd10());
 }
 initV10();
+/* ================= v11: grupos de pantallas a mano ================= */
+let ged11=null; // {cell: Map stageIdx->groupIdx, groups:[{name}], act, cols, rows}
+function gedStart11(){const L=S.scr||[];if(!L.length)return;
+  const cols=Math.max(...L.map(s=>s.sx+s.w)),rows=Math.max(...L.map(s=>s.sy+s.h));const cell=new Map();
+  L.forEach((s,gi)=>scrCells10(s).forEach(k=>cell.set((s.sy+Math.floor(k/s.w))*cols+(s.sx+k%s.w),gi)));
+  ged11={cell,groups:L.map(s=>({name:s.name,old:s})),act:0,cols,rows,paint:false};gedUI11();drawMapEd10();}
+function gedUI11(){const box=$("gedBar");if(!box)return;box.hidden=!ged11;$("gedBtn").hidden=!!ged11;$("mapBtns").hidden=!!ged11;if(!ged11)return;
+  const used=new Set(ged11.cell.values());
+  $("gedChips").innerHTML=ged11.groups.map((g,i)=>used.has(i)||i===ged11.act?`<button type="button" class="btn sm" data-g="${i}" aria-pressed="${i===ged11.act}" style="border-left:10px solid ${SCOL10[i%SCOL10.length]}">${esc11(g.name)}</button>`:"").join("")+'<button type="button" class="btn sm" data-g="new">+ Grupo nuevo</button>';
+  $("gedChips").querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{if(b.dataset.g==="new"){ged11.groups.push({name:"Pantalla "+(ged11.groups.length+1)});ged11.act=ged11.groups.length-1;}else ged11.act=+b.dataset.g;gedUI11();drawMapEd10();});}
+const esc11=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function gedPaint11(e){const c=$("mapEd");const r=c.getBoundingClientRect();const x=Math.floor((e.clientX-r.left)/c._cell),y=Math.floor((e.clientY-r.top)/c._cell);
+  if(x<0||y<0||x>=ged11.cols||y>=ged11.rows)return;const i=y*ged11.cols+x;if(!ged11.cell.has(i)||ged11.cell.get(i)===ged11.act)return;ged11.cell.set(i,ged11.act);drawMapEd10();}
+function gedDone11(ok){if(!ged11)return;const G=ged11;ged11=null;
+  if(ok){const by={};G.cell.forEach((gi,i)=>{(by[gi]=by[gi]||[]).push(i);});const scr=[];
+    Object.keys(by).map(Number).sort((a,b)=>a-b).forEach(gi=>{const idx=by[gi];const xs=idx.map(i=>i%G.cols),ys=idx.map(i=>Math.floor(i/G.cols));
+      const sx=Math.min(...xs),sy=Math.min(...ys),w=Math.max(...xs)-sx+1,h=Math.max(...ys)-sy+1;const cells=idx.map(i=>(Math.floor(i/G.cols)-sy)*w+(i%G.cols-sx)).sort((a,b)=>a-b);
+      const o=G.groups[gi].old;const same=o&&o.sx===sx&&o.sy===sy&&o.w===w&&o.h===h&&JSON.stringify(scrCells10(o))===JSON.stringify(cells);
+      scr.push({sx,sy,w,h,cells:cells.length===w*h?null:cells,name:G.groups[gi].name,ox:same?o.ox:sx,oy:same?o.oy:sy,manual:1});});
+    S.scr=scr;S.grpManual=1;if(scr.some((a,i)=>scr.some((b,j)=>j>i&&overlap10(a,b))))scr.forEach(s=>{s.ox=s.sx;s.oy=s.sy;});
+    applyLayout10();setStatus(`Grupos guardados: ${scr.length} pantalla${scr.length>1?"s":""}. Ahora acomódalas en el mapa.`,"ok");}
+  gedUI11();drawMapEd10();}
+const _drawMapEd11=drawMapEd10;
+drawMapEd10=function(){if(!ged11)return _drawMapEd11();const c=$("mapEd");if(!c)return;const G=ged11;
+  const W=c.clientWidth||340,cell=Math.max(4,Math.min(28,W/(G.cols+1))),H=Math.round((G.rows+1)*cell);const dpr=window.devicePixelRatio||1;
+  c.width=W*dpr;c.height=H*dpr;c.style.height=H+"px";const g=c.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle="#0b0d12";g.fillRect(0,0,W,H);
+  g.strokeStyle="#1d2230";for(let x=0;x<=G.cols;x++){g.beginPath();g.moveTo(x*cell+.5,0);g.lineTo(x*cell+.5,G.rows*cell);g.stroke();}for(let y=0;y<=G.rows;y++){g.beginPath();g.moveTo(0,y*cell+.5);g.lineTo(G.cols*cell,y*cell+.5);g.stroke();}
+  G.cell.forEach((gi,i)=>{g.fillStyle=SCOL10[gi%SCOL10.length];g.globalAlpha=gi===G.act?1:.55;g.fillRect((i%G.cols)*cell+1,Math.floor(i/G.cols)*cell+1,cell-1,cell-1);});g.globalAlpha=1;
+  $("mapInfo").textContent="Editando grupos (vista como en el escenario): elige un grupo arriba y pinta los módulos que le pertenecen. Para separar, crea un grupo nuevo y pinta encima.";c._cell=cell;};
+function initV11(){
+  const btns=$("mapSmart").closest(".row");btns.id="mapBtns";
+  const b=document.createElement("button");b.className="btn sm";b.type="button";b.id="gedBtn";b.textContent="Editar grupos de pantallas";b.onclick=gedStart11;btns.after(b);
+  const bar=document.createElement("div");bar.id="gedBar";bar.hidden=true;bar.innerHTML='<div class="row" id="gedChips"></div><div class="row"><button class="btn sm go" type="button" id="gedOk">Listo</button><button class="btn sm" type="button" id="gedNo">Cancelar</button></div>';
+  $("mapEd").before(bar);$("gedOk").onclick=()=>gedDone11(true);$("gedNo").onclick=()=>gedDone11(false);
+  const c=$("mapEd");
+  c.addEventListener("pointerdown",e=>{if(!ged11)return;e.stopImmediatePropagation();ged11.paint=true;c.setPointerCapture(e.pointerId);gedPaint11(e);},true);
+  c.addEventListener("pointermove",e=>{if(!ged11)return;e.stopImmediatePropagation();if(ged11.paint)gedPaint11(e);},true);
+  ["pointerup","pointercancel"].forEach(t=>c.addEventListener(t,e=>{if(!ged11)return;e.stopImmediatePropagation();ged11.paint=false;gedUI11();},true));
+  c.addEventListener("dblclick",e=>{if(ged11)e.stopImmediatePropagation();},true);
+}
+initV11();
 </script>
 </body></html>
