@@ -937,7 +937,7 @@ textarea.ai-box{width:100%;resize:vertical;font-family:inherit;display:block;fon
 <div id="v-renders" class="view">
   <div class="ph">
     <div><div class="aline"></div><div class="ptitle">Visuales y renders</div><div class="psub">Herramienta creativa de Blast</div></div>
-    <a class="btn btn-ghost btn-sm" href="renders.html" target="_blank" rel="noopener"><i class="ti ti-external-link"></i>Pantalla completa</a>
+    <a class="btn btn-ghost btn-sm" href="renders.html" onclick="this.href='renders.html?v='+Date.now()" target="_blank" rel="noopener"><i class="ti ti-external-link"></i>Pantalla completa</a>
   </div>
   <iframe id="renders-frame" title="Visuales y renders" allow="fullscreen" allowfullscreen style="width:100%;height:calc(100vh - 130px);border:0;border-radius:10px;background:#000"></iframe>
 </div>
@@ -1964,7 +1964,7 @@ function sv(id, btn) {
   if (id === 'staff')        llenarSelectEventosStaff();
   if (id === 'admin')        cargarUsuarios();
   if (id === 'mensajes')     abrirMensajes();
-  if (id === 'renders')      { const f = $('renders-frame'); if (f && !f.src) f.src = 'renders.html'; }
+  if (id === 'renders')      { const f = $('renders-frame'); if (f && !f.src) f.src = 'renders.html?v=' + (new URLSearchParams(location.search).get('v') || Date.now()); }
   if (id === 'calendario')   renderCalendario();
   if (id === 'seguimiento')  cargarSeguimiento();
   if (id === 'estimador')    runEstimador();
