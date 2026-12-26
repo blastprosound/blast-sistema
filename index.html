@@ -670,7 +670,7 @@ textarea.ai-box{width:100%;resize:vertical;font-family:inherit;display:block;fon
 
 <!-- BALANCE -->
 <div id="v-balance" class="view">
-  <div class="ph"><div><div class="aline"></div><div class="ptitle">Balance</div><div class="psub">Dinero disponible por socio · calculado desde Registro</div></div></div>
+  <div class="ph"><div><div class="aline"></div><div class="ptitle">Balance</div><div id="bal-aviso14"></div><div class="psub">Dinero disponible por socio · calculado desde Registro</div></div></div>
   <div class="sg3">
     <div class="sc"><div class="sc-top" style="background:var(--blue)"></div><div class="slabel">Gustavo Briceño</div><div class="sval" id="bal-gb" style="color:var(--blue)">—</div><div class="ssub" id="bal-gb-d">Agarro — · Entregó —</div></div>
     <div class="sc"><div class="sc-top" style="background:var(--magenta)"></div><div class="slabel">Eduardo Behrens</div><div class="sval" id="bal-eb" style="color:var(--magenta)">—</div><div class="ssub" id="bal-eb-d">Agarro — · Entregó —</div></div>
@@ -682,9 +682,9 @@ textarea.ai-box{width:100%;resize:vertical;font-family:inherit;display:block;fon
     <div style="font-size:11px;color:var(--w4);margin-top:5px">Suma del balance de los 3 socios</div>
   </div>
   <div class="three">
-    <div class="card"><div class="ctitle">Gustavo Briceño · detalle</div><div id="bal-gb-rows"></div></div>
-    <div class="card"><div class="ctitle">Eduardo Behrens · detalle</div><div id="bal-eb-rows"></div></div>
-    <div class="card"><div class="ctitle">Francisco Massari · detalle</div><div id="bal-fm-rows"></div></div>
+    <div class="card"><div class="ctitle" style="display:flex;justify-content:space-between;align-items:center">Gustavo Briceño · detalle <button class="btn btn-ghost btn-sm" style="padding:2px 8px;font-size:10px" onclick="auditarSocio14('Gustavo Briceño')"><i class="ti ti-search"></i>Revisar</button></div><div id="bal-gb-rows"></div></div>
+    <div class="card"><div class="ctitle" style="display:flex;justify-content:space-between;align-items:center">Eduardo Behrens · detalle <button class="btn btn-ghost btn-sm" style="padding:2px 8px;font-size:10px" onclick="auditarSocio14('Eduardo Behrens')"><i class="ti ti-search"></i>Revisar</button></div><div id="bal-eb-rows"></div></div>
+    <div class="card"><div class="ctitle" style="display:flex;justify-content:space-between;align-items:center">Francisco Massari · detalle <button class="btn btn-ghost btn-sm" style="padding:2px 8px;font-size:10px" onclick="auditarSocio14('Francisco Massari')"><i class="ti ti-search"></i>Revisar</button></div><div id="bal-fm-rows"></div></div>
   </div>
   <div class="card" id="flujo8" style="margin-top:13px"></div>
 </div>
@@ -2026,24 +2026,45 @@ async function loadBCV() {
 
 
 // ─── LOAD TRANSACTIONS ───
+// Carga TODAS las transacciones de forma segura:
+// - orden fijo por id (sin él, las páginas de 1000 filas pueden repetir o saltarse filas)
+// - reintenta si una página falla y compara con el total de la base
+// - si se llama dos veces a la vez, solo vale la última (antes se podían duplicar filas)
+var TX_OK = true, TX_AVISO = '', _txSeq = 0;
 async function cargarTX() {
-  TX = [];
-  let from = 0;
+  const seq = ++_txSeq;
+  const filas = [];
+  let from = 0, fallo = '';
+  const {count: total, error: ec} = await supa.from('transacciones').select('id', {count: 'exact', head: true});
   while (true) {
-    const {data, error} = await supa.from('transacciones').select('*')
-      .order('fecha_evento', {ascending: false})
-      .order('fecha_pago',   {ascending: false})
-      .range(from, from + 999);
-    if (error) { console.error('TX load error:', error); break; }
-    if (!data || data.length === 0) break;
-    TX = TX.concat(data);
+    let r = null;
+    for (let intento = 0; intento < 3; intento++) {
+      r = await supa.from('transacciones').select('*')
+        .order('id', {ascending: true})
+        .range(from, from + 999);
+      if (!r.error) break;
+      await new Promise(ok => setTimeout(ok, 700 * (intento + 1)));
+    }
+    if (r.error) { console.error('TX load error:', r.error); fallo = r.error.message || 'error de conexión'; break; }
+    const data = r.data || [];
+    filas.push(...data);
     if (data.length < 1000) break;
     from += 1000;
   }
+  if (seq !== _txSeq) return;           // llegó una carga más nueva: esta se descarta
+  const vistos = new Set();
+  const unicas = filas.filter(t => { const k = String(t.id); if (vistos.has(k)) return false; vistos.add(k); return true; });
+  unicas.sort((a, b) => String(b.fecha_evento || '').localeCompare(String(a.fecha_evento || '')) || String(b.fecha_pago || '').localeCompare(String(a.fecha_pago || '')));
+  TX = unicas;
+  TX_OK = !fallo && (ec || total == null || total === TX.length);
+  TX_AVISO = fallo ? 'No cargaron todas las transacciones (' + fallo + '). Recarga la página antes de confiar en los números.'
+    : (!TX_OK ? 'Se cargaron ' + TX.length + ' de ' + total + ' transacciones. Recarga la página antes de confiar en los números.' : '');
+  if (typeof avisoDatos14 === 'function') avisoDatos14();
   computeEventos();
   renderDashboard();
   renderRegistro(TX);
   if ($('v-clientes') && $('v-clientes').classList.contains('on')) renderClientes();
+  if ($('v-balance') && $('v-balance').classList.contains('on')) renderBalance();
 }
 
 // ─── COMPUTE EVENTOS FROM TX ───
@@ -2856,7 +2877,7 @@ function renderBalance() {
   ];
   let totalEmpresa = 0;
   socios.forEach(s => {
-    const rows   = TX.filter(t => t.responsable === s.nombre);
+    const rows   = TX.filter(t => _normNombre(t.responsable) === _normNombre(s.nombre));
     const agarro = rows.filter(t => t.estado === 'Cobrado').reduce((sum,t) => sum + (parseFloat(t.ingreso)||0), 0);
     const entrego= rows.filter(t => t.estado === 'Pagado' ).reduce((sum,t) => sum + (parseFloat(t.egreso) ||0), 0);
     const bal    = agarro - entrego;
@@ -2868,10 +2889,13 @@ function renderBalance() {
     // Detail by category
     const cats = {};
     rows.forEach(t => {
+      const ag = t.estado === 'Cobrado' ? (parseFloat(t.ingreso)||0) : 0;
+      const en = t.estado === 'Pagado'  ? (parseFloat(t.egreso) ||0) : 0;
+      if (!ag && !en) return;              // lo pendiente no es dinero en mano: no entra ni en el total ni en el detalle
       const c = t.categoria || 'Otro';
       if (!cats[c]) cats[c] = {ag:0, en:0};
-      cats[c].ag += parseFloat(t.ingreso)||0;
-      cats[c].en += parseFloat(t.egreso) ||0;
+      cats[c].ag += ag;
+      cats[c].en += en;
     });
     $(s.ids[2]).innerHTML = Object.entries(cats).map(([cat,v]) => {
       const b = v.ag - v.en;
@@ -2933,7 +2957,7 @@ function renderSocios() {
   // Tarjetas
   $('soc-cards').innerHTML = SOCIOS_DEF.map(s => {
     const x = st[s.nombre];
-    const rows = TX.filter(t => t.responsable === s.nombre);
+    const rows = TX.filter(t => _normNombre(t.responsable) === _normNombre(s.nombre));
     const bal = rows.filter(t => t.estado === 'Cobrado').reduce((a, t) => a + (parseFloat(t.ingreso) || 0), 0)
               - rows.filter(t => t.estado === 'Pagado').reduce((a, t) => a + (parseFloat(t.egreso) || 0), 0);
     const dato = (v, l, c) => '<div><span class="ssv" style="color:' + c + '">' + v + '</span><span class="ssl">' + l + '</span></div>';
@@ -2980,7 +3004,7 @@ function renderSocios() {
 
   // Caja por responsable (histórico, igual que antes)
   $('soc-tbody').innerHTML = SOCIOS_DEF.map(s => {
-    const rows = TX.filter(t => t.responsable === s.nombre);
+    const rows = TX.filter(t => _normNombre(t.responsable) === _normNombre(s.nombre));
     const ag = rows.filter(t => t.estado === 'Cobrado').reduce((a, t) => a + (parseFloat(t.ingreso) || 0), 0);
     const en = rows.filter(t => t.estado === 'Pagado').reduce((a, t) => a + (parseFloat(t.egreso) || 0), 0);
     const b = ag - en;
@@ -9172,7 +9196,7 @@ function espPct8(k, total, p) { guardarEsp8(k, Math.round(total * p) / 100); }
 function renderFlujo() {
   const box = $('flujo8'); if (!box) return;
   const hoy = hoyLocalISO(); const en30 = new Date(); en30.setDate(en30.getDate() + 30); const h30 = isoLocal(en30);
-  const disp = SOCIOS_DEF.reduce((s, so) => { const r = TX.filter(t => t.responsable === so.nombre);
+  const disp = SOCIOS_DEF.reduce((s, so) => { const r = TX.filter(t => _normNombre(t.responsable) === _normNombre(so.nombre));
     return s + r.filter(t => t.estado === 'Cobrado').reduce((a, t) => a + _num8(t.ingreso), 0) - r.filter(t => t.estado === 'Pagado').reduce((a, t) => a + _num8(t.egreso), 0); }, 0);
   const pc = TX.filter(t => t.estado === 'Por cobrar' && _num8(t.ingreso) > 0), pp = TX.filter(t => t.estado === 'Por pagar' && _num8(t.egreso) > 0);
   const totPC = pc.reduce((s, t) => s + _num8(t.ingreso), 0), totPP = pp.reduce((s, t) => s + _num8(t.egreso), 0);
@@ -9328,6 +9352,57 @@ async function guardarOrdenEquipos() {
     }
   }
   btn.disabled = false; $('modal-ord9').classList.remove('show'); toast8('Orden guardado');
+}
+
+
+/* ===================== v14: balance confiable ===================== */
+function avisoDatos14() {
+  const html = TX_OK ? '' : '<div style="margin-top:8px;padding:9px 12px;border-radius:8px;background:rgba(232,72,85,.12);border:1px solid rgba(232,72,85,.4);color:var(--red);font-size:12px;font-weight:600"><i class="ti ti-alert-triangle"></i> ' + esc(TX_AVISO) + '</div>';
+  const b = $('bal-aviso14'); if (b) b.innerHTML = html;
+}
+// Revisión de un socio: cada fila que suma o resta, en orden, y las filas raras que pueden desviar el balance
+function auditarSocio14(nombre) {
+  const n = _normNombre(nombre), num = v => parseFloat(v) || 0;
+  const mias = TX.filter(t => _normNombre(t.responsable) === n);
+  const cuenta = mias.filter(t => (t.estado === 'Cobrado' && num(t.ingreso)) || (t.estado === 'Pagado' && num(t.egreso)))
+    .sort((a, b) => String(a.fecha_pago || a.fecha_evento || '').localeCompare(String(b.fecha_pago || b.fecha_evento || '')) || String(a.id).localeCompare(String(b.id)));
+  let acc = 0;
+  const filas = cuenta.map(t => { const v = t.estado === 'Cobrado' ? num(t.ingreso) : -num(t.egreso); acc += v;
+    return '<tr><td>' + fDate(t.fecha_pago || t.fecha_evento) + '</td><td>' + esc(t.categoria || '') + ' · ' + esc(t.subcategoria || '') + '</td><td>' + esc(t.concepto || '') + '</td><td class="mono" style="font-size:10px">' + esc(t.codigo_evento || '') + '</td>'
+      + '<td style="text-align:right;color:' + (v >= 0 ? 'var(--green)' : 'var(--red)') + '">' + (v >= 0 ? '+' : '') + fmtD(v) + '</td><td style="text-align:right;font-weight:600">' + fmtD(acc) + '</td></tr>'; });
+  // Alertas
+  const al = [];
+  const raro1 = mias.filter(t => t.estado === 'Cobrado' && num(t.egreso) > 0);
+  const raro2 = mias.filter(t => t.estado === 'Pagado' && num(t.ingreso) > 0);
+  const raro3 = mias.filter(t => num(t.ingreso) < 0 || num(t.egreso) < 0);
+  const variantes = [...new Set(mias.map(t => t.responsable).filter(r => r !== nombre))];
+  const clave = t => [t.fecha_evento, t.fecha_pago, _normNombre(t.concepto), t.codigo_evento || '', num(t.ingreso), num(t.egreso), t.estado].join('|');
+  const grupos = {}; mias.forEach(t => (grupos[clave(t)] = grupos[clave(t)] || []).push(t));
+  const dups = Object.values(grupos).filter(g => g.length > 1);
+  const lst = arr => arr.slice(0, 8).map(t => '<li>' + fDate(t.fecha_evento) + ' · ' + esc(t.concepto || '') + ' · ' + esc(t.codigo_evento || '') + ' · ' + esc(t.estado) + ' · ingreso ' + fmtD(num(t.ingreso)) + ' / egreso ' + fmtD(num(t.egreso)) + '</li>').join('') + (arr.length > 8 ? '<li>… y ' + (arr.length - 8) + ' más</li>' : '');
+  if (!TX_OK) al.push('<b>' + esc(TX_AVISO) + '</b>');
+  if (dups.length) al.push('<b>' + dups.length + ' posible(s) fila(s) repetida(s)</b> (misma fecha, concepto, código, monto y estado). Si alguna es un error, suma o resta dos veces:<ul>' + lst(dups.map(g => g[0])) + '</ul>');
+  if (raro1.length) al.push('<b>' + raro1.length + ' fila(s) “Cobrado” con egreso</b>: ese egreso NO se está restando. Probablemente debían ser “Pagado”:<ul>' + lst(raro1) + '</ul>');
+  if (raro2.length) al.push('<b>' + raro2.length + ' fila(s) “Pagado” con ingreso</b>: ese ingreso NO se está sumando. Probablemente debían ser “Cobrado”:<ul>' + lst(raro2) + '</ul>');
+  if (raro3.length) al.push('<b>' + raro3.length + ' fila(s) con montos negativos</b>:<ul>' + lst(raro3) + '</ul>');
+  if (variantes.length) al.push('El responsable aparece escrito de otras formas (' + variantes.map(v => '“' + esc(v) + '”').join(', ') + '). Desde ahora cuentan igual, antes no se sumaban.');
+  const ag = cuenta.filter(t => t.estado === 'Cobrado').reduce((a, t) => a + num(t.ingreso), 0), en = cuenta.filter(t => t.estado === 'Pagado').reduce((a, t) => a + num(t.egreso), 0);
+  let m = $('modal-aud14');
+  if (!m) { m = document.createElement('div'); m.className = 'modal-bg'; m.id = 'modal-aud14';
+    m.innerHTML = '<div class="modal" style="width:920px;max-width:96vw"><div class="modal-title" id="aud14-t"></div><div id="aud14-b"></div><div class="btn-row" style="justify-content:flex-end;margin-top:12px"><button class="btn btn-ghost btn-sm" onclick="exportarAud14()"><i class="ti ti-download"></i>Descargar (CSV)</button><button class="btn btn-blue btn-sm" onclick="$(\'modal-aud14\').classList.remove(\'show\')">Cerrar</button></div></div>';
+    document.body.appendChild(m); }
+  m._rows = cuenta; m._nom = nombre;
+  $('aud14-t').textContent = 'Revisión del balance · ' + nombre;
+  $('aud14-b').innerHTML = '<div style="font-size:12px;color:var(--w3);margin-bottom:10px">Cuenta solo lo <b>Cobrado</b> (suma) y lo <b>Pagado</b> (resta) donde el responsable es ' + esc(nombre) + '. Agarró ' + fmtD(ag) + ' · Entregó ' + fmtD(en) + ' · <b>Balance ' + fmtD(ag - en) + '</b> · ' + cuenta.length + ' filas de ' + TX.length + ' cargadas.</div>'
+    + (al.length ? '<div style="font-size:12px;background:rgba(244,169,61,.1);border:1px solid rgba(244,169,61,.35);border-radius:8px;padding:10px 12px;margin-bottom:10px;color:var(--w2)">' + al.map(x => '<div style="margin-bottom:6px">⚠ ' + x + '</div>').join('') + '</div>' : '<div style="font-size:12px;color:var(--green);margin-bottom:10px">✓ No se encontraron filas raras ni repetidas.</div>')
+    + '<div class="twrap" style="max-height:50vh;overflow:auto"><table><thead><tr><th>Fecha</th><th>Tipo</th><th>Concepto</th><th>Código</th><th style="text-align:right">Movimiento</th><th style="text-align:right">Saldo</th></tr></thead><tbody>' + (filas.join('') || '<tr><td colspan="6">Sin movimientos</td></tr>') + '</tbody></table></div>';
+  m.classList.add('show');
+}
+function exportarAud14() {
+  const m = $('modal-aud14'); if (!m || !m._rows) return; const num = v => parseFloat(v) || 0; let acc = 0;
+  const lineas = [['Fecha pago', 'Fecha evento', 'Categoría', 'Subcategoría', 'Concepto', 'Código', 'Estado', 'Movimiento', 'Saldo'].join(';')].concat(m._rows.map(t => { const v = t.estado === 'Cobrado' ? num(t.ingreso) : -num(t.egreso); acc += v;
+    return [t.fecha_pago || '', t.fecha_evento || '', t.categoria || '', t.subcategoria || '', t.concepto || '', t.codigo_evento || '', t.estado, v.toFixed(2).replace('.', ','), acc.toFixed(2).replace('.', ',')].map(x => String(x).replace(/;/g, ',')).join(';'); }));
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + lineas.join('\n')], {type: 'text/csv'})); a.download = 'Balance ' + m._nom + '.csv'; a.click();
 }
 
 </script>
