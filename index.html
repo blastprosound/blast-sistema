@@ -680,13 +680,14 @@ textarea.ai-box{width:100%;resize:vertical;font-family:inherit;display:block;fon
   <div class="card" style="text-align:center;padding:22px;margin-bottom:13px">
     <div class="ctitle">Total disponible en Blast</div>
     <div id="bal-total" style="font-size:36px;font-weight:700;color:var(--blue);letter-spacing:-1px">—</div>
-    <div style="font-size:11px;color:var(--w4);margin-top:5px">Suma del balance de los 3 socios</div>
+    <div style="font-size:11px;color:var(--w4);margin-top:5px">Suma del balance de los 3 socios</div><div id="bal-total-inv" style="font-size:12px;color:var(--w3);margin-top:6px"></div>
   </div>
   <div class="three">
     <div class="card"><div class="ctitle" style="display:flex;justify-content:space-between;align-items:center">Gustavo Briceño · detalle <button class="btn btn-ghost btn-sm" style="padding:2px 8px;font-size:10px" onclick="auditarSocio14('Gustavo Briceño')"><i class="ti ti-search"></i>Revisar</button></div><div id="bal-gb-rows"></div></div>
     <div class="card"><div class="ctitle" style="display:flex;justify-content:space-between;align-items:center">Eduardo Behrens · detalle <button class="btn btn-ghost btn-sm" style="padding:2px 8px;font-size:10px" onclick="auditarSocio14('Eduardo Behrens')"><i class="ti ti-search"></i>Revisar</button></div><div id="bal-eb-rows"></div></div>
     <div class="card"><div class="ctitle" style="display:flex;justify-content:space-between;align-items:center">Francisco Massari · detalle <button class="btn btn-ghost btn-sm" style="padding:2px 8px;font-size:10px" onclick="auditarSocio14('Francisco Massari')"><i class="ti ti-search"></i>Revisar</button></div><div id="bal-fm-rows"></div></div>
   </div>
+  <div class="card" id="inv17" style="margin-top:13px;display:none"></div>
   <div class="card" id="flujo8" style="margin-top:13px"></div>
 </div>
 
@@ -1592,7 +1593,7 @@ textarea.ai-box{width:100%;resize:vertical;font-family:inherit;display:block;fon
 
     <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 13px;background:var(--black3);border-radius:8px;margin-bottom:13px">
       <span style="font-size:11px;color:var(--w4);letter-spacing:1px;text-transform:uppercase">Total a pagar</span>
-      <b id="pg-total" style="font-size:17px;color:var(--magenta)">$0</b>
+      <b id="pg-total" style="font-size:17px;color:var(--magenta)">$0</b><span id="pg-parcial" style="font-size:11px;color:var(--orange);margin-left:8px"></span>
     </div>
 
     <div class="g3" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px">
@@ -2665,7 +2666,8 @@ function renderPendientes() {
     const detailId = 'detail-' + gi;
     const detailRows = g.items.map(t =>
       '<tr style="background:rgba(0,0,0,.15)">'
-      + '<td style="padding-left:28px;font-size:11px;color:var(--w4)" colspan="2">'
+      + '<td style="padding-left:12px;font-size:11px;color:var(--w4)" colspan="2">'
+      +   '<input type="checkbox" class="pp-sel" data-nombre="' + esc(g.nombre) + '" data-id="' + t.id + '" onchange="ppSel17(this)" title="Marcar para pagar" style="width:auto;margin-right:8px;vertical-align:middle;accent-color:var(--green)">'
       +   (t.codigo_evento ? (nombreEv8(t.codigo_evento) ? '<b style="color:var(--w2);font-weight:600">' + esc(nombreEv8(t.codigo_evento)) + '</b> · ' : '') + '<span class="mono">'+esc(t.codigo_evento)+'</span> · ' : '')
       +   esc(t.subcategoria||'—') + ' · ' + fDate(t.fecha_evento)
       + '</td>'
@@ -2772,9 +2774,8 @@ async function abrirPagoBloque(nombre) {
   $('pg-lista').innerHTML = items.map(t =>
       '<label style="display:flex;align-items:center;gap:9px;padding:7px 10px;background:var(--black3);border-radius:6px;cursor:pointer">'
     + '<input type="checkbox" class="pg-chk" data-id="' + t.id + '" data-monto="' + (parseFloat(t.egreso)||0) + '" checked onchange="calcPagoTotal()" style="accent-color:var(--green)">'
-    + '<span class="mono" style="font-size:11px;color:var(--w3);min-width:92px">' + esc(t.codigo_evento || 'Sin código') + '</span>'
-    + '<span style="flex:1;font-size:11px;color:var(--w4)">' + esc(t.subcategoria || '—') + ' · ' + fDate(t.fecha_evento) + '</span>'
-    + '<b style="font-size:12px;color:var(--magenta)">' + fmt(parseFloat(t.egreso)||0) + '</b>'
+    + '<span style="flex:1;font-size:11px;color:var(--w4)"><b style="color:var(--w2);font-weight:600">' + esc(nombreEv8(t.codigo_evento) || 'Sin evento') + '</b> · <span class="mono">' + esc(t.codigo_evento || 'Sin código') + '</span><br>' + esc(t.subcategoria || '—') + ' · ' + fDate(t.fecha_evento) + ' · debe ' + fmt(parseFloat(t.egreso)||0) + '</span>'
+    + '<span style="font-size:10px;color:var(--w4)">Pagar $</span><input type="number" class="pg-monto" data-id="' + t.id + '" value="' + (parseFloat(t.egreso)||0) + '" min="0" step="0.01" max="' + (parseFloat(t.egreso)||0) + '" oninput="calcPagoTotal()" onclick="event.stopPropagation()" style="width:90px;padding:3px 6px;font-size:12px;text-align:right">'
     + '</label>'
   ).join('');
 
@@ -2804,9 +2805,13 @@ async function abrirPagoBloque(nombre) {
 }
 
 function calcPagoTotal() {
-  const total = Array.from(document.querySelectorAll('.pg-chk:checked'))
-    .reduce((s, ch) => s + (parseFloat(ch.dataset.monto) || 0), 0);
-  $('pg-total').textContent = fmt(total);
+  const total = Array.from(document.querySelectorAll('.pg-chk:checked')).reduce((s, ch) => {
+    const inp = document.querySelector('.pg-monto[data-id="' + ch.dataset.id + '"]');
+    const full = parseFloat(ch.dataset.monto) || 0, v = inp ? Math.min(full, Math.max(0, parseFloat(inp.value) || 0)) : full;
+    return s + v; }, 0);
+  $('pg-total').textContent = fmtD(total);
+  const nP = Array.from(document.querySelectorAll('.pg-chk:checked')).filter(ch => { const inp = document.querySelector('.pg-monto[data-id="' + ch.dataset.id + '"]'); return inp && (parseFloat(inp.value) || 0) < (parseFloat(ch.dataset.monto) || 0) - 0.005; }).length;
+  if ($('pg-parcial')) $('pg-parcial').textContent = nP ? nP + ' pago(s) parcial(es): lo que falta queda en Por pagar.' : '';
 }
 
 async function confirmarPagoBloque() {
@@ -2822,9 +2827,23 @@ async function confirmarPagoBloque() {
   const btn = $('pg-btn');
   btn.disabled = true;
 
-  const {error} = await supa.from('transacciones')
+  // Pagos parciales: se crea una fila Pagado por lo abonado y la original queda en Por pagar con lo que falta
+  const completos = [];
+  for (const id of ids) {
+    const t = TX.find(x => String(x.id) === String(id)); const inp = document.querySelector('.pg-monto[data-id="' + id + '"]');
+    const full = parseFloat(t && t.egreso) || 0, v = inp ? Math.round(Math.min(full, Math.max(0, parseFloat(inp.value) || 0)) * 100) / 100 : full;
+    if (!t || v >= full - 0.005) { completos.push(id); continue; }
+    if (v <= 0) continue;
+    const {id: _i, created_at: _c, ...base} = t;
+    const ins = await supa.from('transacciones').insert(Object.assign({}, base, {estado: 'Pagado', responsable: resp, metodo_pago: metodo, fecha_pago: fecha, egreso: v, ingreso: 0, descripcion: 'Abono' + (t.descripcion ? ' · ' + t.descripcion : '')})).select('id').single();
+    if (ins.error) { btn.disabled = false; alert('No se pudo registrar el abono: ' + ins.error.message); return; }
+    const up = await supa.from('transacciones').update({egreso: Math.round((full - v) * 100) / 100}).eq('id', t.id);
+    if (up.error) { await supa.from('transacciones').delete().eq('id', ins.data.id); btn.disabled = false; alert('No se pudo registrar el abono: ' + up.error.message); return; }
+  }
+  let error = null;
+  if (completos.length) ({error} = await supa.from('transacciones')
     .update({estado:'Pagado', responsable: resp, metodo_pago: metodo, fecha_pago: fecha})
-    .in('id', ids);
+    .in('id', completos));
 
   if (error) {
     btn.disabled = false;
@@ -9475,7 +9494,7 @@ auditarSocio14 = function (nombre) {
 
 /* ---------- Informe PDF para socios ---------- */
 const SEC15 = [['kpi', 'Resumen del período'], ['mes', 'Facturación y utilidad en el tiempo'], ['tipo', 'Resultados por tipo de evento'], ['cli', 'Clientes principales'], ['cost', 'Estructura de costos'],
-  ['eq', 'Pagos al equipo (honorarios y comisiones)'], ['soc', 'Socios: eventos traídos por cada uno'], ['bal', 'Balance de cada socio y dividendos'], ['pend', 'Cuentas pendientes'], ['caja', 'Flujo de caja'], ['rec', 'Recomendaciones y siguientes pasos']];
+  ['eq', 'Pagos al equipo (honorarios y comisiones)'], ['soc', 'Socios: eventos traídos por cada uno'], ['bal', 'Balance de cada socio y dividendos'], ['pend', 'Cuentas pendientes'], ['caja', 'Flujo de caja'], ['inv', 'Inversión en Bitcoin (Binance)'], ['rec', 'Recomendaciones y siguientes pasos']];
 function per15() {
   const tipo = $('inf-tipo').value, v = $('inf-per').value;
   if (tipo === 'todo') { const f = TX.map(t => t.fecha_evento).filter(Boolean).sort(); return {d0: f[0] || '2000-01-01', d1: hoyLocalISO(), nom: 'Desde el inicio', tipo}; }
@@ -9662,6 +9681,11 @@ async function generarInforme15() {
       const pps = Object.values(C.ppPer).sort((a, b) => b.m - a.m).slice(0, 10); if (pps.length) tabla([['Por pagar · persona o proveedor', 5.6], ['Monto', 2, 'r']], pps.map(x => [x.nom, fmt(x.m)])); }
     if (secs.has('caja')) { titulo('Flujo de caja');
       tiles([['Disponible hoy', fmt(C.disp), 'lo que tienen los socios', C.disp >= 0 ? VER : ROJ], ['Libre si se paga todo', fmt(C.libre), 'disponible − por pagar', C.libre >= 0 ? VER : ROJ], ['Proyección', fmt(C.libre + C.totPC), 'si se cobra todo lo pendiente', AZ], ['Gasto mensual', fmt(C.gMes), 'promedio últimos 3 meses', NAR]]); }
+    if (secs.has('inv')) { if (!_b17Cargado) await cargarB17(); await refrescarBTC17(); const B = datosB17();
+      if (B.btc || B.reg) { titulo('Inversión en Bitcoin · ' + B.nombre);
+        tiles([['Precio BTC', BTC17.p ? '$' + Math.round(BTC17.p).toLocaleString('es-VE') : '—', 'al ' + fDate(hoyLocalISO()), NAR], ['Invertido', fmtD(B.costo), B17.compras.length ? B17.compras.length + ' compra(s)' : 'según Registro'], ['Vale hoy', B.btc ? fmtD(B.valor) : '—', B.btc ? B.btc.toFixed(6) + ' BTC' : 'faltan las compras', AZ], ['Ganancia / pérdida', B.btc ? (B.gan >= 0 ? '+' : '') + fmtD(B.gan) : '—', B.btc ? (B.pct >= 0 ? '+' : '') + B.pct.toFixed(1) + '%' : '', B.gan >= 0 ? VER : ROJ]]);
+        if (B17.compras.length) tabla([['Fecha', 2], ['BTC', 2, 'r'], ['Pagado', 2, 'r'], ['Precio de compra', 2.2, 'r'], ['Vale hoy', 2, 'r'], ['Ganancia', 2, 'r', v => /-/.test(v) ? ROJ : VER]], B17.compras.map(c => { const v = (+c.btc) * BTC17.p; return [fDate(c.f), (+c.btc).toFixed(6), fmtD(+c.usd), '$' + Math.round(c.btc ? c.usd / c.btc : 0).toLocaleString('es-VE'), fmtD(v), fmtD(v - c.usd)]; }));
+        F(8, 'normal', GR); pdf.text(T('El precio del Bitcoin cambia todo el tiempo: el valor es el del momento en que se generó este informe. No se suma al efectivo de los socios.'), M, y, {maxWidth: AN}); y += 22; } }
     if (secs.has('rec')) { titulo('Recomendaciones y siguientes pasos'); F(7.5, 'normal', GR); pdf.text('Orientativas, calculadas con los datos del sistema. Validar con el contador antes de decisiones grandes.', M, y - 8); y += 4;
       const col = {verde: VER, rojo: ROJ, amarillo: NAR, azul: AZ};
       recos15(D, P, C, pct).forEach(([t, c, txt]) => { F(9, 'normal', TX0); const ln = pdf.splitTextToSize(T(txt), AN - 30); const h = ln.length * 12 + 26; need(h + 8);
@@ -9802,6 +9826,86 @@ async function borrarPersona16(k) {
 }
 const _sv16 = sv;
 sv = function (id, btn) { _sv16(id, btn); if (id === 'personal') renderPersonal16(); if (id === 'admin') pintarCfg16(); };
+
+/* ===================== v17: inversión en Bitcoin (Binance) · pagar eventos elegidos ===================== */
+let B17 = {compras: []}, BTC17 = {p: 0, ch: 0, t: 0, serie: [], err: ''}, _b17Cargado = false, _b17Timer = null;
+const esInv17 = r => /binance/.test(_normNombre(r));
+async function cargarB17() { _b17Cargado = true; try { const {data} = await supa.from('config').select('valor').eq('clave', 'binance').maybeSingle(); if (data && data.valor) B17 = Object.assign({compras: []}, data.valor); } catch (e) {} }
+async function jget17(u) { const r = await fetch(u, {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
+async function refrescarBTC17(conSerie) {
+  try {
+    const t = await jget17('https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT');
+    BTC17.p = +t.lastPrice; BTC17.ch = +t.priceChangePercent; BTC17.err = '';
+  } catch (e) {
+    try { const c = await jget17('https://api.coinbase.com/v2/prices/BTC-USD/spot'); BTC17.p = +c.data.amount; BTC17.err = ''; }
+    catch (e2) { try { const g = await jget17('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd&include_24hr_change=true'); BTC17.p = +g.bitcoin.usd; BTC17.ch = +g.bitcoin.usd_24h_change; BTC17.err = ''; }
+      catch (e3) { BTC17.err = 'No se pudo leer el precio del Bitcoin (sin conexión). Se muestra el último conocido.'; } }
+  }
+  if (BTC17.p) { BTC17.t = Date.now(); try { localStorage.setItem('blast_btc17', JSON.stringify({p: BTC17.p, ch: BTC17.ch, t: BTC17.t})); } catch (e) {} }
+  else { try { const o = JSON.parse(localStorage.getItem('blast_btc17') || 'null'); if (o) Object.assign(BTC17, o); } catch (e) {} }
+  if (conSerie || !BTC17.serie.length) { try { const k = await jget17('https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=2h&limit=84'); BTC17.serie = k.map(x => +x[4]); } catch (e) {} }
+}
+function datosB17() {
+  const num = v => parseFloat(v) || 0;
+  const rows = TX.filter(t => esInv17(t.responsable));
+  const reg = rows.filter(t => t.estado === 'Cobrado').reduce((a, t) => a + num(t.ingreso), 0) - rows.filter(t => t.estado === 'Pagado').reduce((a, t) => a + num(t.egreso), 0);
+  const btc = B17.compras.reduce((a, c) => a + num(c.btc), 0), usd = B17.compras.reduce((a, c) => a + num(c.usd), 0);
+  const costo = B17.compras.length ? usd : reg, valor = btc * (BTC17.p || 0);
+  return {reg, btc, costo, valor, gan: valor - costo, pct: costo ? (valor - costo) / costo * 100 : 0, nombre: (rows[0] && rows[0].responsable) || 'Inversión Binance'};
+}
+function spark17(w, h) { const s = BTC17.serie; if (s.length < 2) return ''; const mn = Math.min(...s), mx = Math.max(...s), r = mx - mn || 1;
+  const pts = s.map((v, i) => (i / (s.length - 1) * w).toFixed(1) + ',' + (h - (v - mn) / r * (h - 4) - 2).toFixed(1)).join(' ');
+  const c = s[s.length - 1] >= s[0] ? 'var(--green)' : 'var(--red)';
+  return '<svg width="100%" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none"><polyline points="' + pts + '" fill="none" stroke="' + c + '" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>'; }
+function renderB17() {
+  const box = $('inv17'); if (!box) return; const D = datosB17();
+  if (!B17.compras.length && !D.reg && !TX.some(t => esInv17(t.responsable))) { box.style.display = 'none'; return; } box.style.display = '';
+  const col = v => v >= 0 ? 'var(--green)' : 'var(--red)', f2 = n => '$' + (+n).toLocaleString('es-VE', {maximumFractionDigits: 0});
+  const hora = BTC17.t ? new Date(BTC17.t).toLocaleTimeString('es-VE', {hour: '2-digit', minute: '2-digit', second: '2-digit'}) : '—';
+  const tile = (l, v, s, c) => '<div class="fl8-t"><div class="l">' + l + '</div><div class="v" style="color:' + (c || 'var(--w2)') + '">' + v + '</div><div class="s">' + (s || '') + '</div></div>';
+  box.innerHTML = '<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><div class="ctitle" style="margin:0;flex:1"><i class="ti ti-currency-bitcoin" style="color:var(--orange)"></i> Inversión en Bitcoin · ' + esc(D.nombre) + '</div>'
+    + '<span style="font-size:11px;color:var(--w4)"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:' + (BTC17.err ? 'var(--red)' : 'var(--green)') + ';margin-right:5px"></span>en vivo · ' + hora + '</span>'
+    + (esGustavo16() ? '<button class="btn btn-ghost btn-sm" onclick="editarB17()"><i class="ti ti-pencil"></i>Compras</button>' : '') + '</div>'
+    + (BTC17.err ? '<div style="font-size:11px;color:var(--orange);margin-bottom:8px">' + BTC17.err + '</div>' : '')
+    + '<div class="fl8-grid">'
+    + tile('Precio del Bitcoin', BTC17.p ? f2(BTC17.p) : '—', (BTC17.ch >= 0 ? '▲ ' : '▼ ') + Math.abs(BTC17.ch || 0).toFixed(2) + '% en 24 h', 'var(--orange)')
+    + tile('Bitcoin en cartera', D.btc ? D.btc.toFixed(6) + ' BTC' : '—', B17.compras.length + ' compra(s)')
+    + tile('Invertido', fmtD(D.costo), B17.compras.length ? 'según las compras' : 'según Registro')
+    + tile('Vale hoy', D.btc ? fmtD(D.valor) : '—', D.btc ? '' : 'falta cargar las compras', 'var(--blue)')
+    + tile('Ganancia / pérdida', D.btc ? (D.gan >= 0 ? '+' : '') + fmtD(D.gan) : '—', D.btc ? (D.pct >= 0 ? '+' : '') + D.pct.toFixed(2) + '%' : '', col(D.gan)) + '</div>'
+    + '<div style="background:var(--black3);border-radius:8px;padding:8px 10px;margin-bottom:10px"><div style="font-size:10.5px;color:var(--w4);margin-bottom:3px">Bitcoin · últimos 7 días</div>' + (spark17(600, 70) || '<div style="font-size:11px;color:var(--w4)">Sin datos del gráfico</div>') + '</div>'
+    + (B17.compras.length ? '<div class="twrap"><table><thead><tr><th>Fecha</th><th style="text-align:right">BTC</th><th style="text-align:right">Pagado</th><th style="text-align:right">Precio de compra</th><th style="text-align:right">Vale hoy</th><th style="text-align:right">Ganancia</th></tr></thead><tbody>'
+      + B17.compras.map(c => { const v = (+c.btc) * BTC17.p, g = v - (+c.usd); return '<tr><td>' + fDate(c.f) + '</td><td style="text-align:right">' + (+c.btc).toFixed(6) + '</td><td style="text-align:right">' + fmtD(+c.usd) + '</td><td style="text-align:right">' + f2(c.btc ? c.usd / c.btc : 0) + '</td><td style="text-align:right">' + fmtD(v) + '</td><td style="text-align:right;color:' + col(g) + '">' + (g >= 0 ? '+' : '') + fmtD(g) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '')
+    + '<div style="font-size:11px;color:var(--w4);margin-top:8px">En Registro, “' + esc(D.nombre) + '” tiene ' + fmtD(D.reg) + ' (lo que se le entregó). No entra en el total de los socios porque no es efectivo; abajo se suma aparte.</div>';
+  const t2 = $('bal-total-inv'); if (t2) { const tot = (parseFloat(String($('bal-total').textContent).replace(/[^\d,-]/g, '').replace(',', '.')) || 0);
+    t2.innerHTML = D.btc ? 'Con la inversión en Bitcoin a precio de hoy: <b style="color:var(--orange)">' + fmtD(tot + D.valor) + '</b>' : ''; }
+}
+function editarB17() {
+  let m = $('modal-b17'); if (!m) { m = document.createElement('div'); m.className = 'modal-bg'; m.id = 'modal-b17'; m.innerHTML = '<div class="modal" style="width:560px"><div class="modal-title">Compras de Bitcoin</div><div id="b17-l"></div>'
+    + '<div style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:6px;align-items:end;margin-top:8px"><div class="fgrp"><label class="flabel">Fecha</label><input type="date" id="b17-f"></div><div class="fgrp"><label class="flabel">Pagué (USD)</label><input type="number" id="b17-u" step="0.01"></div><div class="fgrp"><label class="flabel">Recibí (BTC)</label><input type="number" id="b17-b" step="0.00000001"></div><button class="btn btn-ghost btn-sm" style="margin-bottom:12px" onclick="addB17()"><i class="ti ti-plus"></i></button></div>'
+    + '<div style="font-size:11px;color:var(--w4)">Pon lo que pagaste y los BTC que recibiste en Binance (lo ves en el historial de la compra). Si vendes una parte, agrégala con BTC y USD en negativo.</div>'
+    + '<div class="btn-row" style="justify-content:flex-end;margin-top:12px"><button class="btn btn-ghost btn-sm" onclick="$(\'modal-b17\').classList.remove(\'show\')">Cerrar</button><button class="btn btn-blue btn-sm" onclick="guardarB17()">Guardar</button></div></div>'; document.body.appendChild(m); }
+  $('b17-f').value = hoyLocalISO(); pintarB17(); m.classList.add('show'); }
+function pintarB17() { $('b17-l').innerHTML = B17.compras.length ? B17.compras.map((c, i) => '<div style="display:flex;gap:8px;align-items:center;font-size:12px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.05)"><span style="flex:1">' + fDate(c.f) + ' · ' + (+c.btc).toFixed(8) + ' BTC · ' + fmtD(+c.usd) + '</span><button class="btn btn-ghost btn-sm" style="color:var(--red2);padding:2px 6px" onclick="B17.compras.splice(' + i + ',1);pintarB17()"><i class="ti ti-x"></i></button></div>').join('') : '<div style="font-size:12px;color:var(--w4)">Sin compras cargadas.</div>'; }
+function addB17() { const u = parseFloat($('b17-u').value), b = parseFloat($('b17-b').value); if (!u || !b) { alert('Pon lo que pagaste y los BTC que recibiste.'); return; }
+  B17.compras.push({f: $('b17-f').value, usd: u, btc: b}); B17.compras.sort((a, c) => String(a.f).localeCompare(String(c.f))); $('b17-u').value = ''; $('b17-b').value = ''; pintarB17(); }
+async function guardarB17() { const {error} = await supa.from('config').upsert({clave: 'binance', valor: B17, updated_at: new Date().toISOString()}, {onConflict: 'clave'});
+  if (error) { alert('No se pudo guardar: ' + error.message); return; } $('modal-b17').classList.remove('show'); renderB17(); toast8('Compras guardadas'); }
+renderBalance = (o => function () { const r = o.apply(this, arguments);
+  (async () => { if (!_b17Cargado) await cargarB17(); if (!BTC17.t || Date.now() - BTC17.t > 25000) await refrescarBTC17(); renderB17(); })();
+  clearInterval(_b17Timer); _b17Timer = setInterval(async () => { if (!$('v-balance').classList.contains('on')) { clearInterval(_b17Timer); return; } await refrescarBTC17(Date.now() % 600000 < 30000); renderB17(); }, 30000);
+  return r; })(renderBalance);
+
+/* ---------- Por pagar: marcar qué eventos se pagan ---------- */
+const _ppSel17 = {};
+function ppSel17(ch) { const n = ch.dataset.nombre; const set = _ppSel17[n] = _ppSel17[n] || new Set(); ch.checked ? set.add(ch.dataset.id) : set.delete(ch.dataset.id);
+  document.querySelectorAll('.btn-pagar-grupo').forEach(b => { if (b.dataset.nombre !== n) return; b.innerHTML = '<i class="ti ti-cash"></i>' + (set.size ? 'Pagar ' + set.size + ' marcado' + (set.size > 1 ? 's' : '') : 'Pagar'); }); }
+abrirPagoBloque = (o => async function (nombre) { await o.apply(this, arguments); const set = _ppSel17[nombre];
+  if (set && set.size) { document.querySelectorAll('.pg-chk').forEach(ch => ch.checked = set.has(String(ch.dataset.id))); calcPagoTotal(); }
+  if (!$('pg-todos')) { const d = document.createElement('div'); d.id = 'pg-todos'; d.className = 'btn-row'; d.style.marginBottom = '6px';
+    d.innerHTML = '<span style="font-size:11px;color:var(--w4)">Marca solo lo que vas a pagar. Si pagas una parte, cambia el monto.</span><button class="btn btn-ghost btn-sm" style="padding:2px 8px;font-size:10px" onclick="document.querySelectorAll(\'.pg-chk\').forEach(c=>c.checked=true);calcPagoTotal()">Todos</button><button class="btn btn-ghost btn-sm" style="padding:2px 8px;font-size:10px" onclick="document.querySelectorAll(\'.pg-chk\').forEach(c=>c.checked=false);calcPagoTotal()">Ninguno</button>';
+    $('pg-lista').before(d); } })(abrirPagoBloque);
+renderPendientes = (o => function () { Object.keys(_ppSel17).forEach(k => delete _ppSel17[k]); return o.apply(this, arguments); })(renderPendientes);
 
 </script>
 </body>
